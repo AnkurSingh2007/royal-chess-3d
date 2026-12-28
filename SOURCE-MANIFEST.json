@@ -1,0 +1,310 @@
+{
+  ".gitignore": {
+    "bytes": 70,
+    "sha256": "bd8044fcda47ff6630446740c5d2e7d072a8e0ef19c1a01349cb16ac2df0b16f"
+  },
+  "README.md": {
+    "bytes": 3877,
+    "sha256": "c8ec690cad707443d0280594f8f51a1bdc3e484bb0f9874fe87a847f454b64d5"
+  },
+  "addons/royal_engine/plugin.cfg": {
+    "bytes": 190,
+    "sha256": "8f32394896d6b90a0617155654efc8b1925dea79bad8e2703f8852343883811c"
+  },
+  "addons/royal_engine/plugin.gd": {
+    "bytes": 698,
+    "sha256": "7f2137ff0d56153e8649031e1cf645bfdddc68f18091d7510c83077cb5781d7b"
+  },
+  "addons/royal_engine/plugin.gd.uid": {
+    "bytes": 20,
+    "sha256": "db700b549f3286bac968ec3f91ef779608328dcd1889e4d6904ee0be43894579"
+  },
+  "assets/Stockfish-COPYING.txt": {
+    "bytes": 35149,
+    "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+  },
+  "assets/figures/indian/bronze_bishop.glb": {
+    "bytes": 176552,
+    "sha256": "a647cdb06b6e2db820b72176f8210b051c16b539eecfa6a5c089498ed8cc2f8e"
+  },
+  "assets/figures/indian/bronze_bishop.glb.import": {
+    "bytes": 1227,
+    "sha256": "6840a5faaa90cdd42ead6b2b5da37787e29103f6952bbf79844732ec1e532411"
+  },
+  "assets/figures/indian/bronze_king.glb": {
+    "bytes": 273452,
+    "sha256": "e77c3ba0bf5cc699d665bd02e507c3783521e65315e2c9840f9a2059a5c9166c"
+  },
+  "assets/figures/indian/bronze_king.glb.import": {
+    "bytes": 1222,
+    "sha256": "9c4b4341fbc22a464dcf1504c8f44467a12fd507ac3968f2ea9ea08f228a9688"
+  },
+  "assets/figures/indian/bronze_knight.glb": {
+    "bytes": 212144,
+    "sha256": "30178b4142bfd3d01bf3af71e49d6bb5012b6fb503db3184558862a08b18e48c"
+  },
+  "assets/figures/indian/bronze_knight.glb.import": {
+    "bytes": 1228,
+    "sha256": "845132bbb4022e734dd25737fe31a082de610c6a618e68b89ad60c9085cbdcaa"
+  },
+  "assets/figures/indian/bronze_pawn.glb": {
+    "bytes": 184508,
+    "sha256": "6d604e060e12ddd68df07570a61fc7c01e7e2ca8836182953f344893140ad5d3"
+  },
+  "assets/figures/indian/bronze_pawn.glb.import": {
+    "bytes": 1222,
+    "sha256": "aa7439c428ec0d42d38b672d90fbb868f1370db630bfcabbebabf9ab2dc1528c"
+  },
+  "assets/figures/indian/bronze_queen.glb": {
+    "bytes": 177496,
+    "sha256": "2cd0c8d59452fa4367958fc46df3611b44939870c24e06821064690bff6d5269"
+  },
+  "assets/figures/indian/bronze_queen.glb.import": {
+    "bytes": 1225,
+    "sha256": "8640c11324499cd5fbe281d78710a8b8ce9ae738419d91bbcdce1e0905332867"
+  },
+  "assets/figures/indian/bronze_rook.glb": {
+    "bytes": 143996,
+    "sha256": "c226efa52829a623304095b4a559820ec69f63020734687ade7b52cd8fca5f6a"
+  },
+  "assets/figures/indian/bronze_rook.glb.import": {
+    "bytes": 1222,
+    "sha256": "781d8f6f7ed6ea0403c76b3184d9258140dc914c83220d3d4bfe51d848f000e2"
+  },
+  "assets/figures/indian/ivory_bishop.glb": {
+    "bytes": 176536,
+    "sha256": "cdca9c80ce9b35452c12ae349891745c95fe154b07d1f462c7733692de2ad47e"
+  },
+  "assets/figures/indian/ivory_bishop.glb.import": {
+    "bytes": 1225,
+    "sha256": "8b0eeaec9f4694881146936261da740e4584b96ba8ec8cf1f2503dec8d1293f1"
+  },
+  "assets/figures/indian/ivory_king.glb": {
+    "bytes": 273440,
+    "sha256": "f0a3dd706f84b0b690bada682508d2b34f57eb04eafcdc5daf8a6468927970c3"
+  },
+  "assets/figures/indian/ivory_king.glb.import": {
+    "bytes": 1219,
+    "sha256": "d210094b1a7a2079dd36e0fe467fc0bbac0c2cad372ab0e5bba3ed45abcb3d38"
+  },
+  "assets/figures/indian/ivory_knight.glb": {
+    "bytes": 212128,
+    "sha256": "e92b0f2454c1cab095f59fdf8dedc6ee92e1c89d2c78512efd69b79b43f07357"
+  },
+  "assets/figures/indian/ivory_knight.glb.import": {
+    "bytes": 1225,
+    "sha256": "57262c6de6eaf21c1245d50878ebc63add7b190a5c5f90d226dfa3b0848d1fd8"
+  },
+  "assets/figures/indian/ivory_pawn.glb": {
+    "bytes": 184492,
+    "sha256": "0dd4cb12af0d1f4d446a8ad3e6171c2cec28ca6ab56a6b01fe6da13845313d38"
+  },
+  "assets/figures/indian/ivory_pawn.glb.import": {
+    "bytes": 1219,
+    "sha256": "ec7a1426381ab754eecf09dee22f7b669b3c7ebc8dd2707229168db91b736bf2"
+  },
+  "assets/figures/indian/ivory_queen.glb": {
+    "bytes": 177484,
+    "sha256": "f17809c7a7400eee7f5910d3fef5f1154d92a087609c24ddf74e763ddc6a390d"
+  },
+  "assets/figures/indian/ivory_queen.glb.import": {
+    "bytes": 1222,
+    "sha256": "8762c43fb31c194886b9798469e749362cc33412999ff501cddadd823a11a1f8"
+  },
+  "assets/figures/indian/ivory_rook.glb": {
+    "bytes": 143980,
+    "sha256": "a2a5c93a5c36ee2f3307e3f9c6ac9949fe61fc8b9f9fd7e900f9cd0757d5ddcc"
+  },
+  "assets/figures/indian/ivory_rook.glb.import": {
+    "bytes": 1219,
+    "sha256": "439f1daa88b501febe40b608cd83cfa404eb4ac189cb8735bfa54cc5970cd902"
+  },
+  "assets/icon-background.png": {
+    "bytes": 1334,
+    "sha256": "05417b36cabf187157351f9d98195ad55d3408b9b13a7fb64cccb2bd6690be32"
+  },
+  "assets/icon-background.png.import": {
+    "bytes": 1061,
+    "sha256": "08861eee1ba2cf27123a0bc8aab18eb716b2ea52bde7cbd8b99fc6f738e03198"
+  },
+  "assets/icon-foreground.png": {
+    "bytes": 16862,
+    "sha256": "9ee5e1e753fd1e6e766e04ed662965ceb03f2a8dca7e2eba1769ba5d7b609494"
+  },
+  "assets/icon-foreground.png.import": {
+    "bytes": 1061,
+    "sha256": "d9076b37a5209017758ffbce5f10a8438b2ff9ccfe7774e42da0aebe9b8b55b9"
+  },
+  "assets/icon-monochrome.png": {
+    "bytes": 8105,
+    "sha256": "82ee7241c837da4ed04a8192dc647f216e433511031fe2ed506bc98b94ebece2"
+  },
+  "assets/icon-monochrome.png.import": {
+    "bytes": 1061,
+    "sha256": "be808cc7f1484423308a7007410393be766f8bd03468f03ec3811db8e21fc6b7"
+  },
+  "assets/icon.png": {
+    "bytes": 5906,
+    "sha256": "27636f54ad80d6dd6946d0e24f2900c8e93e9cb424822dc30324a1476117fbac"
+  },
+  "assets/icon.png.import": {
+    "bytes": 1028,
+    "sha256": "09e7e77e93cfc37eb0095e1ec09dda4ea7d1cdcf2d85b980e0e02cd39702d18d"
+  },
+  "assets/puzzles.json": {
+    "bytes": 117116,
+    "sha256": "11a660f634d2929c7590d655a728055ea41510158eeaf45ef75e2373b62a68fd"
+  },
+  "assets/stockfish-credits.txt": {
+    "bytes": 441,
+    "sha256": "5f1f80972f5987c4563df8a924d1b3b19f6e17eccc9e5718504d51c9ded50927"
+  },
+  "export_presets.cfg": {
+    "bytes": 3023,
+    "sha256": "9ca09e6724a48b2974cd4e54b25fb154234b9423b9ed61c54378318c7c358366"
+  },
+  "main.tscn": {
+    "bytes": 163,
+    "sha256": "23804170eb8e708d13fe498e51c22cfc1e88871bdb37281c2ea450c5c5d5376b"
+  },
+  "project.godot": {
+    "bytes": 867,
+    "sha256": "7f6b54b176422770838b82c97339d5acb31e9e16a68cbc6d9a78717e9f6d9c1a"
+  },
+  "scripts/ai.gd": {
+    "bytes": 1770,
+    "sha256": "9c694eafc752306080df32c60398ae6dd87d2d2786f7813bdf6a65b99f338ea0"
+  },
+  "scripts/ai.gd.uid": {
+    "bytes": 20,
+    "sha256": "030d39d0b9b282e91e211b1db692d6762cb45b5e806ab42b3fd733698dc4c27a"
+  },
+  "scripts/chess.gd": {
+    "bytes": 12749,
+    "sha256": "49535ade15d48a2601649b7f30a622268cf4006ecd535898700a874491e12e2c"
+  },
+  "scripts/chess.gd.uid": {
+    "bytes": 19,
+    "sha256": "a9e2616bf1c00e2ae95c9ff7efd24c69974d204bb03f21a430c10c1cea5506e0"
+  },
+  "scripts/main.gd": {
+    "bytes": 37099,
+    "sha256": "f8bc1572bd012ab3712d6a05c751e28d66b8899fbc7e38a56b5fa428061ba92f"
+  },
+  "scripts/main.gd.uid": {
+    "bytes": 20,
+    "sha256": "1db7862dc97f0b227629010f05097099dbb5f94d55c824028c6425fc5330a20b"
+  },
+  "scripts/pieces.gd": {
+    "bytes": 12763,
+    "sha256": "3ebaf62b4ce75889dc1e764c6bba54b7555484a55ddaf5911768d25051a8d777"
+  },
+  "scripts/pieces.gd.uid": {
+    "bytes": 20,
+    "sha256": "1a3fe110eaeb2a5437118494b942ec3ee4af43208b747ceeb2b323b8f1698cdf"
+  },
+  "scripts/puzzles.gd": {
+    "bytes": 1628,
+    "sha256": "22a8ef3dc83abace86f16be47db4054fc838a067e1ef7531ce52597e6f57eae5"
+  },
+  "scripts/puzzles.gd.uid": {
+    "bytes": 19,
+    "sha256": "dd724e2b0795b4c9eba1b61ece325afdbb87549a1ebf801deb0954d6384a3859"
+  },
+  "scripts/stockfish.gd": {
+    "bytes": 5645,
+    "sha256": "5cc60baa9610f7619645ddd78d6f69749cf69595a9b4277739bf30aacec62ea4"
+  },
+  "scripts/stockfish.gd.uid": {
+    "bytes": 19,
+    "sha256": "9c3f5ba2a3dbbfc2908bb1031d4f4b47c320ca0e305147f5336d5f9e53d122cb"
+  },
+  "tests/export_figures.gd": {
+    "bytes": 639,
+    "sha256": "7b0c9145b43853b9b43e3b150ac5fc6daa6ea539829c3532c10a2a585a5db96d"
+  },
+  "tests/export_figures.gd.uid": {
+    "bytes": 20,
+    "sha256": "8aa2434e65d03e99f4a7ad9704baca0a2f1dc56b56d967e88e0bfea960f3d62e"
+  },
+  "tests/export_preview.gd": {
+    "bytes": 2195,
+    "sha256": "8c9ee2b0110d74fcfc0653a44ade9aac65e79271b0875fb8fb23a7ce0615471e"
+  },
+  "tests/export_preview.gd.uid": {
+    "bytes": 20,
+    "sha256": "ca0a8f1aa2d7d8a5ddb40c8cae5249eabb2bc9f70ad205bf00af3b2723dc42fe"
+  },
+  "tests/prepare_puzzles.gd": {
+    "bytes": 1228,
+    "sha256": "d719534472d6ed400e5895ae883498dff770902f040b574a926871d3d23748fd"
+  },
+  "tests/prepare_puzzles.gd.uid": {
+    "bytes": 20,
+    "sha256": "51a9e0aa287829febbcab314711ce2ebf732fcb219a519277edf3fbc369c6d36"
+  },
+  "tests/print_points.gd": {
+    "bytes": 500,
+    "sha256": "a825e6f8b0870cd0e048850fd4efb4ba7bc1684d891b6d6f70ef0c13a62ca40d"
+  },
+  "tests/print_points.gd.uid": {
+    "bytes": 19,
+    "sha256": "b24ae5f7d8cf22ce51039b6d729659678bb2a807353dd22a6d200c7974f8b0a4"
+  },
+  "tests/render_geometry.py": {
+    "bytes": 4461,
+    "sha256": "33af64f63d5be2ab9b70d4d255c68d623211f4af4647acbf53615f181660d988"
+  },
+  "tests/test_ai.gd": {
+    "bytes": 574,
+    "sha256": "c94bfeed331963ec0417cbebed977b9311d32285c3d3b993b075631fceff5141"
+  },
+  "tests/test_ai.gd.uid": {
+    "bytes": 20,
+    "sha256": "e0d32ad15ea6e56ce62a871cde2de298719bfd8a6386b01b46a88bc1cfc4b352"
+  },
+  "tests/test_chess.gd": {
+    "bytes": 3073,
+    "sha256": "f8e369d508f30c15d24061324718c6d37b804b440b6642810b6fc42b6d969cfa"
+  },
+  "tests/test_chess.gd.uid": {
+    "bytes": 20,
+    "sha256": "1c4703381dcc85c5ae6a0d3a41e362c25fa4d6c46172410eac2b522ae3fc7c06"
+  },
+  "tests/test_input.gd": {
+    "bytes": 965,
+    "sha256": "07d5df92455289a0e1c7125c8f97cabf43a543c8da2af607d68b8660253abafd"
+  },
+  "tests/test_input.gd.uid": {
+    "bytes": 19,
+    "sha256": "aedc0b641bb7bc032280518bda43d29cf4f1440f5e53cf5f5df6cb9e256cc064"
+  },
+  "tests/test_puzzles.gd": {
+    "bytes": 960,
+    "sha256": "30e523e3dae910e9b08196d94954fd23660af60923bd0de835e44c4c819fa4cc"
+  },
+  "tests/test_puzzles.gd.uid": {
+    "bytes": 20,
+    "sha256": "38fa2a1d4fb6d8828a27abadc7dfb81c67a6be7113ab494aa942093b8263a873"
+  },
+  "tests/test_stockfish.gd": {
+    "bytes": 658,
+    "sha256": "6e2d66410c0380982837c007a150ae0ce68612ae87fd65504ee998fceff209e1"
+  },
+  "tests/test_stockfish.gd.uid": {
+    "bytes": 20,
+    "sha256": "ed87dd38d07e6996d98ecf0ebacbf9360bb1b73639bd34b0408fcbd945089c71"
+  },
+  "tests/test_workflows.gd": {
+    "bytes": 1921,
+    "sha256": "2d65bc849f7c902f041b27e9c859757a6904bd3b0bd68d76692c8bd8e44deb7f"
+  },
+  "tests/test_workflows.gd.uid": {
+    "bytes": 20,
+    "sha256": "1f0f00ead3619190608f2dd2cbb12d4f8d64febf42fb40f430f2c2ff1c57c6db"
+  },
+  "tests/web_qa.py": {
+    "bytes": 2531,
+    "sha256": "ec79385d1a7cb8e46a9875250903f226a81d450e15b37914be03a1262d047e0b"
+  }
+}
