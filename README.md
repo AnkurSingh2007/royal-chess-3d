@@ -1,8 +1,14 @@
-# Royal Chess 3D — private preview 0.2.1
+# Royal Chess 3D — public preview 0.3.1
 Royal Chess 3D is a local-only Android chess project inspired by the supplied Indian Royal Court visual references. This is a playable engineering preview, not the final professional art or commercial release.
 
+## What's new in 0.3.1
+- Locked mobile portrait orientation with a responsive top clock/evaluation HUD, large two-row action dock and scrollable settings on tall screens.
+- Original game icon on the boot and loading screens. User-supplied illustrations are excluded from this public preview.
+- Original procedural albedo, normal and roughness maps for jade/ivory marble and sandstone, sky reflections, AgX tone mapping, contact shadows, tuned warm/cool lights and 2× MSAA.
+- Batched floor and board geometry, incremental piece movement with 240 ms easing, 450 ms camera transitions, and Battery Saver/Balanced/High shadow settings. Native phone FPS and actual Android runtime still require device testing; no unsupported SSR/SSAO or baked GI claimed.
+
 ## Play
-- On Android (ARM64, recommended API 26+), install the private signed debug APK; no network, account, or server is needed.
+- On Android (ARM64, recommended API 26+), install the public signed debug preview APK; no network, account, or server is needed.
 - Tap a piece and highlighted legal square. Undo/redo, Hint, Analysis, View, Draw, Settings. In Settings choose two-player or local AI, time control, and offline puzzles.
 - Desktop: H hint, A analysis, U undo, R redo, C camera, P puzzle mode, Escape close panels.
 - The APK bundles a separately compiled Stockfish 19 ARM64 engine, but actual Android launch and execution require physical-device verification. On unsuccessful handshake the app explicitly labels the local alpha-beta AI fallback. No claim of measured Elo or native Android runtime success.
