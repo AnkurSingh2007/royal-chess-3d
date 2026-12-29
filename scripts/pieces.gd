@@ -196,6 +196,107 @@ static func person(parent:Node3D,origin:Vector3,h:float,cloth:Material,stone:Mat
 		cylinder(b,Vector3(0.21,0.48,0.15),0.158,0.158,0.045,gold,Vector3(90,0,0))
 		cylinder(b,Vector3(0.21,0.48,0.18),0.128,0.128,0.03,cloth,Vector3(90,0,0))
 		ball(b,Vector3(0.21,0.48,0.205),0.044,gold)
+# A continuous tapered curve replaces a string of disconnected cylinders.
+# Rings stay perpendicular to the path and use smooth explicit radial normals.
+static func tapered_tube(parent:Node3D,points:Array[Vector3],radii:Array[float],material:Material,sides:int=10)->void:
+	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var vertices:Array=[];var normals:Array=[]
+	for i in range(points.size()):
+		var tangent:=(points[mini(i+1,points.size()-1)]-points[maxi(i-1,0)]).normalized()
+		var across:=Vector3.RIGHT-tangent*tangent.dot(Vector3.RIGHT)
+		across=across.normalized()
+		var other:=tangent.cross(across).normalized()
+		var ring:Array[Vector3]=[];var nring:Array[Vector3]=[]
+		for j in range(sides):
+			var angle:=TAU*float(j)/sides
+			var n:=cos(angle)*across+sin(angle)*other
+			ring.append(points[i]+radii[i]*n);nring.append(n)
+		vertices.append(ring);normals.append(nring)
+	for i in range(points.size()-1):
+		for j in range(sides):
+			var k:=(j+1)%sides
+			for ij in [[i,j],[i+1,j],[i,k],[i,k],[i+1,j],[i+1,k]]:
+				st.set_normal(normals[ij[0]][ij[1]]);st.add_vertex(vertices[ij[0]][ij[1]])
+	# Close the visible tip; the base intersects the animal's head.
+	var end:=points.size()-1
+	var tip_normal:=(points[end]-points[end-1]).normalized()
+	for j in range(sides):
+		for v in [points[end],vertices[end][(j+1)%sides],vertices[end][j]]:
+			st.set_normal(tip_normal);st.add_vertex(v)
+	st.index();mesh(parent,st.commit(),material,Vector3.ZERO)
+
+# Roof of the original arched royal elephant howdah. A shallow curved roof
+# and open pillars read as an architectural rook without a solid box tower.
+static func howdah_roof(parent:Node3D,material:Material)->void:
+	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var top_front:Array[Vector3]=[];var top_back:Array[Vector3]=[]
+	for i in range(9):
+		var t:=float(i)/8.0
+		var x:=-0.185+0.37*t
+		var y:=1.055+0.10*sin(t*PI)
+		top_front.append(Vector3(x,y,0.167));top_back.append(Vector3(x,y,-0.227))
+	var down:=Vector3(0,-0.022,0)
+	for i in range(8):
+		var a:Vector3=top_front[i];var b:Vector3=top_back[i]
+		var c:Vector3=top_front[i+1];var d:Vector3=top_back[i+1]
+		# Closed, shallow roof shell; front/back dark undersides are real mesh.
+		var faces:=[a,c,b,c,d,b,a+down,b+down,c+down,c+down,b+down,d+down,
+			a,a+down,c,c,a+down,c+down,b,d,b+down,d,d+down,b+down]
+		for j in range(0,faces.size(),3):
+			for v in [faces[j],faces[j+2],faces[j+1]]:st.add_vertex(v)
+	for i in [0,8]:
+		var a:Vector3=top_front[i];var b:Vector3=top_back[i]
+		var cap:=[a,b,a+down,b,b+down,a+down] if i==0 else [a,a+down,b,b,a+down,b+down]
+		for j in range(0,cap.size(),3):
+			for v in [cap[j],cap[j+2],cap[j+1]]:st.add_vertex(v)
+	st.generate_normals();st.index();mesh(parent,st.commit(),material,Vector3.ZERO)
+
+static func royal_elephant(root:Node3D,light:bool,stone:Material,cloth:Material,gold:Material,hair:Material)->void:
+	var elephant:=mat(Color("#c5b79d") if light else Color("#424846"),0.12,0.65)
+	var saddle:=mat(Color("#275d46") if light else Color("#a65e37"),0.06,0.58)
+	# Sculpted body and four broad, banded feet.
+	ball(root,Vector3(0,0.49,-0.045),0.28,elephant,Vector3(0.91,0.93,1.15))
+	for x in [-0.17,0.17]:
+		for z in [-0.16,0.15]:
+			cylinder(root,Vector3(x,0.32,z),0.10,0.078,0.28,elephant)
+			cylinder(root,Vector3(x,0.21,z),0.079,0.085,0.042,gold)
+	# Broad flared ears and unmistakable curled trunk, with distinct tusks.
+	ball(root,Vector3(0,0.59,0.24),0.183,elephant,Vector3(1.0,1.02,0.95))
+	for side in [-1.0,1.0]:
+		var ear:=ball(root,Vector3(side*0.165,0.59,0.217),0.145,elephant,Vector3(0.61,1.16,0.47))
+		ear.rotation_degrees.y=side*20.0;ear.rotation_degrees.z=-side*13.0
+		var ear_trim:=ball(root,Vector3(side*0.202,0.58,0.258),0.094,saddle,Vector3(0.49,1.19,0.29))
+		ear_trim.rotation_degrees.z=-side*13.0
+		ball(root,Vector3(side*0.095,0.646,0.363),0.017,hair,Vector3(1.0,0.85,0.8))
+		tapered_tube(root,[Vector3(side*0.105,0.491,0.345),Vector3(side*0.116,0.443,0.415),Vector3(side*0.118,0.41,0.488),Vector3(side*0.110,0.445,0.52)],[0.025,0.022,0.014,0.002],stone,8)
+	tapered_tube(root,[Vector3(0,0.568,0.364),Vector3(0,0.489,0.403),Vector3(0,0.407,0.438),Vector3(0,0.328,0.438),Vector3(0,0.286,0.474),Vector3(0,0.31,0.510)],[0.075,0.067,0.056,0.046,0.036,0.029],elephant,12)
+	# Ceremonial forehead cloth and central jewel.
+	ball(root,Vector3(0,0.715,0.316),0.093,saddle,Vector3(0.83,0.46,0.53))
+	ball(root,Vector3(0,0.718,0.357),0.033,gold,Vector3(0.9,0.74,0.47))
+	# Wide two-colour blanket and bold embroidered hem; motifs read at board size.
+	box(root,Vector3(0,0.741,-0.045),Vector3(0.44,0.055,0.43),gold)
+	for side in [-1.0,1.0]:
+		box(root,Vector3(side*0.235,0.60,-0.045),Vector3(0.042,0.29,0.40),saddle,Vector3(0,0,-side*6.0))
+		box(root,Vector3(side*0.254,0.586,-0.045),Vector3(0.022,0.20,0.32),cloth)
+		rod(root,Vector3(side*0.26,0.474,-0.235),Vector3(side*0.26,0.474,0.145),0.018,gold)
+		box(root,Vector3(side*0.274,0.586,-0.045),Vector3(0.015,0.075,0.075),gold,Vector3(45,0,0))
+	# Gold base, colored rail and four open-sided pavilion pillars.
+	box(root,Vector3(0,0.79,-0.03),Vector3(0.34,0.064,0.36),saddle)
+	box(root,Vector3(0,0.814,-0.03),Vector3(0.32,0.027,0.34),gold)
+	for x in [-0.14,0.14]:
+		box(root,Vector3(x,0.875,-0.03),Vector3(0.035,0.10,0.31),cloth)
+		rod(root,Vector3(x,0.934,-0.185),Vector3(x,0.934,0.125),0.016,gold)
+		for z in [-0.18,0.12]:
+			cylinder(root,Vector3(x,0.956,z),0.025,0.03,0.27,gold)
+			cylinder(root,Vector3(x,0.837,z),0.038,0.038,0.028,gold)
+	box(root,Vector3(0,0.875,-0.184),Vector3(0.28,0.10,0.035),cloth)
+	rod(root,Vector3(-0.14,0.935,-0.187),Vector3(0.14,0.935,-0.187),0.017,gold)
+	howdah_roof(root,saddle)
+	for x in [-0.18,0.18]:
+		rod(root,Vector3(x,1.059,-0.228),Vector3(x,1.059,0.168),0.021,gold)
+	rod(root,Vector3(-0.15,1.103,0.168),Vector3(0,1.16,0.168),0.018,gold)
+	rod(root,Vector3(0,1.16,0.168),Vector3(0.15,1.103,0.168),0.018,gold)
+	cylinder(root,Vector3(0,1.174,-0.03),0.018,0.05,0.055,gold)
 static func make(piece:int)->Node3D:
 	var root:=Node3D.new()
 	var light:=piece>0
@@ -211,35 +312,7 @@ static func make(piece:int)->Node3D:
 		5:person(root,Vector3(0,0.18,0),0.94,cloth,stone,gold,skin,hair,5)
 		3:person(root,Vector3(0,0.18,0),0.83,cloth,stone,gold,skin,hair,3)
 		1:person(root,Vector3(0,0.18,0),0.64,cloth,stone,gold,skin,hair,1)
-		4:
-			var elephant:=mat(Color("#bcae8f") if light else Color("#424846"),0.12,0.65)
-			ball(root,Vector3(0,0.49,-0.02),0.28,elephant,Vector3(0.88,0.92,1.15))
-			for x in [-0.17,0.17]:
-				for z in [-0.15,0.15]:
-					cylinder(root,Vector3(x,0.32,z),0.095,0.078,0.28,elephant)
-					cylinder(root,Vector3(x,0.21,z),0.071,0.082,0.045,gold)
-			ball(root,Vector3(0,0.58,0.25),0.18,elephant)
-			for x in [-0.16,0.16]:
-				ball(root,Vector3(x,0.58,0.22),0.14,elephant,Vector3(0.62,1.15,0.48))
-			for i in range(6):
-				var t:=float(i)/6;var u:=float(i+1)/6
-				var a:=Vector3(0,0.55-t*0.27,0.38+sin(t*PI/2)*0.15)
-				var b:=Vector3(0,0.55-u*0.27,0.38+sin(u*PI/2)*0.15)
-				rod(root,a,b,0.075-t*0.038,elephant,0.075-u*0.038)
-			for x in [-0.093,0.093]:
-				rod(root,Vector3(x,0.48,0.36),Vector3(x,0.38,0.54),0.025,stone,0.001)
-				ball(root,Vector3(x,0.63,0.36),0.018,hair)
-			box(root,Vector3(0,0.76,-0.03),Vector3(0.36,0.1,0.42),cloth)
-			box(root,Vector3(0,0.91,-0.03),Vector3(0.30,0.33,0.32),gold)
-			box(root,Vector3(0,0.88,0.142),Vector3(0.24,0.18,0.03),cloth)
-			for i in range(4):
-				ball(root,Vector3(-0.10+i*0.067,0.92,0.166),0.022,gold)
-			for x in [-0.22,0.22]:
-				box(root,Vector3(x,0.60,-0.02),Vector3(0.04,0.30,0.38),cloth)
-				rod(root,Vector3(x,0.465,-0.20),Vector3(x,0.465,0.16),0.018,gold)
-			for x in [-0.13,0.13]:
-				for z in [-0.16,0.10]:
-					box(root,Vector3(x,1.12,z),Vector3(0.075,0.14,0.075),gold)
+		4:royal_elephant(root,light,stone,cloth,gold,hair)
 		2:
 			var horse:=mat(Color("#ddc9a2") if light else Color("#272e2c"),0.08,0.55)
 			ball(root,Vector3(0,0.46,-0.02),0.25,horse,Vector3(0.62,0.73,1.27))

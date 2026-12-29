@@ -1,0 +1,62 @@
+{
+  "original": [
+    {
+      "camera": 0,
+      "draw_calls_median": 408,
+      "figure_surfaces": 60,
+      "primitives_median": 70090,
+      "samples": 12,
+      "viewport": [
+        720.0,
+        1558.0
+      ],
+      "wall_frame_ms_max": 701.54,
+      "wall_frame_ms_median": 536.655,
+      "wall_frame_ms_min": 399.63
+    },
+    {
+      "camera": 2,
+      "draw_calls_median": 343,
+      "figure_surfaces": 60,
+      "primitives_median": 55542,
+      "samples": 12,
+      "viewport": [
+        720.0,
+        1600.0
+      ],
+      "wall_frame_ms_max": 614.36,
+      "wall_frame_ms_median": 419.605,
+      "wall_frame_ms_min": 28.13
+    }
+  ],
+  "new": [
+    {
+      "camera": 0,
+      "draw_calls_median": 414,
+      "figure_surfaces": 62,
+      "primitives_median": 73022,
+      "samples": 12,
+      "viewport": [
+        720.0,
+        1558.0
+      ],
+      "wall_frame_ms_max": 1672.58,
+      "wall_frame_ms_median": 752.066,
+      "wall_frame_ms_min": 25.355
+    },
+    {
+      "camera": 2,
+      "draw_calls_median": 349,
+      "figure_surfaces": 62,
+      "primitives_median": 57078,
+      "samples": 12,
+      "viewport": [
+        720.0,
+        1600.0
+      ],
+      "wall_frame_ms_max": 1125.199,
+      "wall_frame_ms_median": 671.615,
+      "wall_frame_ms_min": 39.36
+    }
+  ]
+}

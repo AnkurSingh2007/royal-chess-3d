@@ -11,8 +11,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 16032,
-    "sha256": "bf1f3e04b4f34d1b9c1ce5616893031162167caa3691cfc2667231c6664252e6"
+    "bytes": 16766,
+    "sha256": "8bf38a5d1ac3f84d622c61bc58367483b69fc9957165c23bb0f0c079679d3d86"
   },
   {
     "path": "addons/royal_engine/plugin.cfg",
@@ -96,8 +96,8 @@
   },
   {
     "path": "assets/figures/indian/bronze_rook.glb",
-    "bytes": 143996,
-    "sha256": "c226efa52829a623304095b4a559820ec69f63020734687ade7b52cd8fca5f6a"
+    "bytes": 179636,
+    "sha256": "077f0cdfa1da3ca05ab96ee3b6e53a21ee11d4af9474e7f52898277165203ad4"
   },
   {
     "path": "assets/figures/indian/bronze_rook.glb.import",
@@ -156,8 +156,8 @@
   },
   {
     "path": "assets/figures/indian/ivory_rook.glb",
-    "bytes": 143980,
-    "sha256": "a2a5c93a5c36ee2f3307e3f9c6ac9949fe61fc8b9f9fd7e900f9cd0757d5ddcc"
+    "bytes": 179620,
+    "sha256": "7270a8bc806933091edb9d24c785feb90ebfec5a4cf260eb93fbb7ebc5110daa"
   },
   {
     "path": "assets/figures/indian/ivory_rook.glb.import",
@@ -555,9 +555,19 @@
     "sha256": "a7fcb50a812ee0f64d00e0d52d39def14bb5c7b97a9e93fead26bae655a4de47"
   },
   {
+    "path": "docs/rook_art_and_touch_qa.md",
+    "bytes": 3258,
+    "sha256": "a10d7a8b9b4bbaeb743eb1d77cb68f1a707feb6cde2e8b128da75600864b1dd4"
+  },
+  {
+    "path": "docs/rook_art_qa_raw.json",
+    "bytes": 1299,
+    "sha256": "7e5dacb5f91f4bfccadb3236644411b1ad9f1f90f5f84c33c0d518cfeaeff38a"
+  },
+  {
     "path": "export_presets.cfg",
-    "bytes": 3065,
-    "sha256": "b2d5bdcc8151d6c9acf174b3634e1839059cbc40048d4308b16ec5f53d1661eb"
+    "bytes": 3066,
+    "sha256": "0ff390e221bf34e423fafe58ade5175e6314bb55c56db672c0b8a42b6ee489e3"
   },
   {
     "path": "main.tscn",
@@ -661,8 +671,8 @@
   },
   {
     "path": "scripts/pieces.gd",
-    "bytes": 16004,
-    "sha256": "32ee314928bbad773f46301edbc428cbcf54ef5f9a3120f919a2d7c8ff8ebb63"
+    "bytes": 20568,
+    "sha256": "8df6bfd7b9b522053bf199315b39eb29507dd5c3078675a1f817aeba971878ed"
   },
   {
     "path": "scripts/pieces.gd.uid",
@@ -913,6 +923,11 @@
     "path": "tests/test_review.gd.uid",
     "bytes": 20,
     "sha256": "8cdf0edaeab760c3fb556588f95bb95e97121671655b66c1c770e8752ad087d1"
+  },
+  {
+    "path": "tests/test_rook_geometry.py",
+    "bytes": 3214,
+    "sha256": "01c79a24376a37960df03671d16cd60b37bf133216656722c4ea5053cf1cc37b"
   },
   {
     "path": "tests/test_stockfish.gd",
