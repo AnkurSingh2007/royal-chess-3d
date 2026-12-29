@@ -14,6 +14,8 @@ const Record=preload("res://scripts/match_record.gd")
 const Archive=preload("res://scripts/match_archive.gd")
 const Modal=preload("res://scripts/royal_modal.gd")
 const MoveEffects=preload("res://scripts/royal_move_fx.gd")
+const Journey=preload("res://scripts/royal_journey.gd")
+const JourneyScreen=preload("res://scripts/royal_journey_screen.gd")
 var game=Chess.new()
 var board_nodes:Dictionary={}
 var tile_nodes:Dictionary={}
@@ -97,6 +99,8 @@ var puzzle_theme_selector:OptionButton
 var puzzle_button:Button
 var next_puzzle_button:Button
 var solved_ids:Dictionary={}
+var journey_screen:RoyalJourneyScreen
+var journey_crest:=""
 var match_state:Dictionary={}
 var puzzle_message:=""
 var engine_error:=""
@@ -519,9 +523,11 @@ func _load_preferences()->void:
 	if effects is bool:effects_enabled=effects
 	var haptics:Variant=cfg.get_value("controls","haptics",true)
 	if haptics is bool:haptics_enabled=haptics
+	var crest:Variant=cfg.get_value("journey","crest","")
+	if crest is String and crest.length()<=64:journey_crest=crest
 func _save_preferences()->void:
 	if OS.get_cmdline_user_args().has("--fresh") or OS.get_cmdline_user_args().has("--smoke"):return
-	var cfg:=ConfigFile.new();cfg.set_value("graphics","quality",graphics_quality);cfg.set_value("graphics","reduced_motion",reduced_motion);cfg.set_value("graphics","move_effects",effects_enabled);cfg.set_value("controls","haptics",haptics_enabled)
+	var cfg:=ConfigFile.new();cfg.set_value("graphics","quality",graphics_quality);cfg.set_value("graphics","reduced_motion",reduced_motion);cfg.set_value("graphics","move_effects",effects_enabled);cfg.set_value("controls","haptics",haptics_enabled);cfg.set_value("journey","crest",journey_crest)
 	# Replace only after a complete write.
 	if cfg.save(PREFS+".tmp")==OK:DirAccess.rename_absolute(ProjectSettings.globalize_path(PREFS+".tmp"),ProjectSettings.globalize_path(PREFS))
 func _quality_chosen(i:int)->void:
@@ -751,8 +757,12 @@ func _build_ui()->void:
 	promo_panel.hide()
 	home=HomeScreen.new();ui.add_child(home);ui.move_child(home,0)
 	home.play_ai.connect(_request_new_match.bind(true));home.play_local.connect(_request_new_match.bind(false))
-	home.continue_match.connect(_continue_match);home.puzzles.connect(_toggle_puzzles);home.settings.connect(_toggle_settings);home.history.connect(_show_history)
+	home.continue_match.connect(_continue_match);home.puzzles.connect(_toggle_puzzles);home.settings.connect(_toggle_settings);home.history.connect(_show_history);home.journey.connect(_show_journey)
 	_build_history_ui()
+	journey_screen=JourneyScreen.new();ui.add_child(journey_screen)
+	journey_screen.closed.connect(func():journey_screen.hide())
+	journey_screen.practice.connect(_journey_practice)
+	journey_screen.crest_selected.connect(_journey_crest_chosen)
 	new_match_dialog=Modal.new(true);new_match_dialog.title="Start a new match?";new_match_dialog.dialog_autowrap=true
 	new_match_dialog.dialog_text="This replaces the current saved match. Your puzzle progress is kept."
 	new_match_dialog.ok_button_text="Start new";new_match_dialog.confirmed.connect(_start_requested_match);ui.add_child(new_match_dialog)
@@ -861,6 +871,7 @@ func _layout_portrait()->void:
 	for dialog in [analysis_dialog,help_dialog,new_match_dialog,discard_dialog]:
 		if is_instance_valid(dialog):dialog.set_safe_area(insets)
 	if is_instance_valid(home):home.set_safe_area(insets)
+	if is_instance_valid(journey_screen):journey_screen.set_safe_area(insets)
 	if is_instance_valid(history_screen):
 		var w:=minf(672.0,ui.size.x-48-insets.x-insets.z)
 		history_screen.position=Vector2((ui.size.x-insets.x-insets.z-w)*0.5+insets.x,24+insets.y)
@@ -891,8 +902,31 @@ func _refresh_home()->void:
 	var move_word:="move" if moves.size()==1 else "moves"
 	var details:="%s  •  %d %s  •  %s to move"%[mode,moves.size(),move_word,"Ivory" if game.side==1 else "Bronze"]
 	if game_result!="":details="%s  •  %s"%[mode,game_result]
-	home.refresh(match_started,game_result!="",details,solved_ids.size(),puzzle_pack.size(),_persistence_warning())
+	var data:=Journey.summary(puzzle_pack,solved_ids)
+	var crest:=Journey.selected_crest(data,journey_crest)
+	home.refresh(match_started,game_result!="",details,int(data.solved),int(data.total),_persistence_warning())
+	home.update_journey(str(data.rank.name),int(data.xp),str(crest.name),Color(str(crest.color)))
+func _show_journey()->void:
+	if not at_home or not is_instance_valid(journey_screen):return
+	var data:=Journey.summary(puzzle_pack,solved_ids)
+	journey_screen.show_journey(data,Journey.selected_crest(data,journey_crest))
+	_layout_portrait()
+	if OS.is_debug_build():print("ROYAL journey opened ",data.solved," solved, ",data.xp," XP")
+func _journey_crest_chosen(id:String)->void:
+	var data:=Journey.summary(puzzle_pack,solved_ids)
+	var chosen:=Journey.selected_crest(data,id)
+	# Never assign an unearned title, even if an invalid ID is supplied.
+	if chosen.id!=id:return
+	journey_crest=id;_save_preferences();_refresh_home()
+	if journey_screen.visible:journey_screen.refresh(data,chosen)
+func _journey_practice()->void:
+	if not at_home:return
+	journey_screen.hide()
+	if puzzle_pack.is_empty():return
+	puzzle_cursor=Journey.next_unsolved(puzzle_pack,solved_ids)
+	_toggle_puzzles()
 func _show_home()->void:
+	if is_instance_valid(journey_screen):journey_screen.hide()
 	_stop_motion();_clear_hint();at_home=true;last_tick_ms=-1
 	for panel in hud_panels:panel.hide()
 	_set_settings_visible(false);history_screen.hide();home.show();_refresh();_layout_portrait()
@@ -1514,6 +1548,9 @@ func _analysis()->void:
 	if not puzzle_mode and not thinking and game_result=="":_search("analysis")
 func _unhandled_key_input(event:InputEvent)->void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:return
+	if is_instance_valid(journey_screen) and journey_screen.visible:
+		if event.keycode==KEY_ESCAPE:journey_screen.hide()
+		get_viewport().set_input_as_handled();return
 	if privacy_dialog.visible:
 		if event.keycode==KEY_ESCAPE:_close_privacy()
 		get_viewport().set_input_as_handled();return
@@ -1810,13 +1847,26 @@ func _submit_puzzle(m:Dictionary)->void:
 	else:_rebuild_pieces(m)
 	_feedback(capture,game.in_check(game.side),puzzle.solved)
 	if puzzle.solved:
-		puzzle_message="Solved! Select Next for another.";game_result=puzzle_message
-		solved_ids[puzzle.row["id"]]=true
-		if not OS.get_cmdline_user_args().has("--smoke"):
-			var f:=FileAccess.open("user://royal_puzzle_progress.json",FileAccess.WRITE)
-			if f:f.store_string(JSON.stringify(solved_ids))
-	else:puzzle_message="Correct! Find the next move."
+		var puzzle_id:String=str(puzzle.row["id"])
+		var first:bool=not (solved_ids.get(puzzle_id,false) is bool and solved_ids.get(puzzle_id,false)==true)
+		solved_ids[puzzle_id]=true
+		puzzle_message="Solved! +25 XP · Next" if first else "Solved! XP already earned · Next"
+		if not _persist_puzzle_progress():puzzle_message="Solved! Progress save failed · Next"
+		game_result=puzzle_message
+		if OS.is_debug_build():print("ROYAL puzzle solved · ",Journey.summary(puzzle_pack,solved_ids).xp," XP")
+	else:
+		puzzle_message="Correct! Find the next move."
+		if OS.is_debug_build():print("ROYAL puzzle step accepted")
 	_refresh()
+func _persist_puzzle_progress()->bool:
+	if OS.get_cmdline_user_args().has("--smoke"):return true
+	var path:="user://royal_puzzle_progress.json"
+	var encoded:=JSON.stringify(solved_ids)
+	if encoded.to_utf8_buffer().size()>50000:return false
+	var f:=FileAccess.open(path+".tmp",FileAccess.WRITE)
+	if not f:return false
+	f.store_string(encoded);f.flush();var err:=f.get_error();f.close()
+	return err==OK and DirAccess.rename_absolute(ProjectSettings.globalize_path(path+".tmp"),ProjectSettings.globalize_path(path))==OK
 func _next_puzzle()->void:
 	if puzzle_mode:_start_puzzle(puzzle_cursor+1)
 func _leave_puzzle()->void:

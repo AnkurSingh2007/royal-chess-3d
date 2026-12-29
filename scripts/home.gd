@@ -7,11 +7,14 @@ signal continue_match
 signal puzzles
 signal settings
 signal history
+signal journey
 var resume_button:Button
 var resume_caption:Label
 var header:PanelContainer
 var dock:PanelContainer
 var progress_label:Label
+var journey_button:Button
+var journey_crest_label:Label
 var persistence_label:Label
 var hero:VBoxContainer
 var safe_insets:=Vector4.ZERO
@@ -40,13 +43,15 @@ func _ready()->void:
 	_label(lead,"INDIAN COURT  •  PLAY OFFLINE",17,Color("#b7cbb4"))
 	_label(lead,"A court. A strategy. A crown.",18,Color("#e0c69b"))
 	hero=VBoxContainer.new();hero.mouse_filter=Control.MOUSE_FILTER_IGNORE;hero.add_theme_constant_override("separation",0);add_child(hero)
-	var eyebrow:=_label(hero,"THE STRATEGY OF KINGS",18,Color("#f3d6a4"));eyebrow.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;eyebrow.add_theme_color_override("font_shadow_color",Color("#14261f"));eyebrow.add_theme_constant_override("shadow_offset_y",2)
+	var eyebrow:=_label(hero,"THE STRATEGY OF KINGS",18,Color("#f3d6a4"));journey_crest_label=eyebrow;eyebrow.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;eyebrow.add_theme_color_override("font_shadow_color",Color("#14261f"));eyebrow.add_theme_constant_override("shadow_offset_y",2)
 	var headline:=_label(hero,"The court awaits.",45,Color("#fff0cf"));headline.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;headline.add_theme_color_override("font_outline_color",Color("#403824"));headline.add_theme_constant_override("outline_size",3)
 	dock=PanelContainer.new();dock.add_theme_stylebox_override("panel",_style(Color(0.035,0.083,0.068,0.98),Color("#b49058"),22));add_child(dock)
 	var body:=VBoxContainer.new();body.add_theme_constant_override("separation",9);dock.add_child(body)
 	var title:=HBoxContainer.new();body.add_child(title)
 	var label:=_label(title,"CHOOSE YOUR GAME",21,Color("#e9cd94"));label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	progress_label=_label(title,"600 puzzles",16,Color("#a8bd9f"))
+	progress_label=_label(title,"600 puzzles",21,Color("#a8bd9f"))
+	journey_button=_button(body,"Royal Journey · Court Page",func():journey.emit());journey_button.custom_minimum_size.y=76
+	journey_button.add_theme_color_override("font_color",Color("#f1d38d"))
 	resume_caption=_label(body,"",17,Color("#b4c9ae"));resume_caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	persistence_label=_label(body,"",18,Color("#f5bd83"));persistence_label.hide()
 	resume_button=_button(body,"Continue match",func():continue_match.emit(),true)
@@ -63,6 +68,14 @@ func refresh(started:bool,finished:bool,info:String,solved:int,total:int,warning
 	resume_caption.visible=started;resume_button.visible=started
 	resume_button.text="View last match" if finished else "Continue match"
 	progress_label.text="%d / %d puzzles"%[solved,total]
+	call_deferred("_relayout")
+func update_journey(rank_name:String,xp:int,crest_name:String,tint:Color)->void:
+	if not is_instance_valid(journey_button):return
+	journey_button.text="Royal Journey · %s · %d XP"%[rank_name,xp]
+	journey_button.add_theme_font_size_override("font_size",25)
+	journey_button.add_theme_color_override("font_color",Color("#f1d38d"))
+	journey_crest_label.text="CREST · "+crest_name.to_upper()
+	journey_crest_label.add_theme_color_override("font_color",tint)
 	call_deferred("_relayout")
 func set_safe_area(insets:Vector4)->void:
 	safe_insets=insets;_relayout()

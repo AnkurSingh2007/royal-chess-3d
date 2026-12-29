@@ -6,7 +6,7 @@
 | Account creation/deletion? | No account | Complete all production flows |
 | Advertising? | No (first release confirmed ad-free) | Verify packaged SDKs and Console selection |
 | Personal data? | No personal fields required | Confirm UI, local save schema and engine integration |
-| Local records | Chess matches, puzzle progress, preferences | Inspect save files and retention/deletion behavior |
+| Local records | Chess matches, unique puzzle completion IDs, preferences and derived personal practice XP/ranks | Inspect save files and retention/deletion behavior |
 | Vibration | Optional device-local haptic feedback; Android VIBRATE normal permission only | Verify exact manifest and that no data is collected or transmitted by feedback |
 | Transmission | Local engine; user-selected PGN clipboard only | Test offline and audit sockets, permissions, sharing |
 | Deletion | Android clear storage/uninstall; clipboard separate | Physical device test |

@@ -4,7 +4,7 @@ Play offline
 Royal Chess 3D is designed for offline play. This preview has no account registration, advertising SDK, analytics, payment feature or app-operated cloud service. The chess engine runs locally and receives chess positions, not personal information.
 
 What stays on this device
-To resume play, the game stores the active match, completed match records, puzzle progress and settings in the app's local storage. Match records include the chess moves, mode, game time, result and local game identifier. No player name, email address or account is required.
+To resume play, the game stores the active match, completed match records, puzzle progress and settings in the app's local storage. Royal Journey practice XP and ranks are calculated from unique solved puzzles on your device, and your selected cosmetic title is stored as a preference. Match records include the chess moves, mode, game time, result and local game identifier. No player name, email address or account is required.
 
 Copying a match
 When you choose Copy PGN, the game places the selected chess record in the system clipboard. Any subsequent paste, export or sharing is your choice and may be handled by another app.
