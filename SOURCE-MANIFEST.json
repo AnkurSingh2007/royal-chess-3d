@@ -6,13 +6,13 @@
   },
   {
     "path": "QUALITY.md",
-    "bytes": 3567,
-    "sha256": "348d2428ceeb5e63bb6c091449ec41829382410c918b7ef94974ef55a08f86c7"
+    "bytes": 3736,
+    "sha256": "082fc8b57bcc84d2b2b50755493d1d45e61ed82916eed996d1fd7150b3833095"
   },
   {
     "path": "README.md",
-    "bytes": 12816,
-    "sha256": "f84b66194ffe3edeea18cb5df5070b82dc9264f64c07e0f2ad753ea3d7983dc0"
+    "bytes": 14452,
+    "sha256": "4cdf3a5000175fe5a0b3c7ed134a9352653a447b58b65c358c6f34fd5ec386a8"
   },
   {
     "path": "addons/royal_engine/plugin.cfg",
@@ -46,8 +46,8 @@
   },
   {
     "path": "assets/figures/indian/bronze_king.glb",
-    "bytes": 273452,
-    "sha256": "e77c3ba0bf5cc699d665bd02e507c3783521e65315e2c9840f9a2059a5c9166c"
+    "bytes": 248136,
+    "sha256": "4fc7a8167a9d1f340d8a6f00620120a278e9b95cbc2f14974ad605db7a2021ff"
   },
   {
     "path": "assets/figures/indian/bronze_king.glb.import",
@@ -106,8 +106,8 @@
   },
   {
     "path": "assets/figures/indian/ivory_king.glb",
-    "bytes": 273440,
-    "sha256": "f0a3dd706f84b0b690bada682508d2b34f57eb04eafcdc5daf8a6468927970c3"
+    "bytes": 248124,
+    "sha256": "aad963d4f4dfec8ee96d830d68273aa6c29fbf56d44681b921515f3bd60bf2c5"
   },
   {
     "path": "assets/figures/indian/ivory_king.glb.import",
@@ -440,9 +440,24 @@
     "sha256": "1dd5afa7b6748e48e430d842c8bca9f8b1dab496c4326b330df4301203fd74eb"
   },
   {
+    "path": "docs/king_art_and_touch_qa.md",
+    "bytes": 4293,
+    "sha256": "fe936dbec87a1d6edd589480cafe3fe37a9c3edfd0b6fb78e32cb83c7628f86f"
+  },
+  {
+    "path": "docs/king_art_qa_final.json",
+    "bytes": 653,
+    "sha256": "cf68ca15ab3b96561366ae33dd742d1493c62f45b0ea56b0ab07e35182ca679c"
+  },
+  {
+    "path": "docs/king_art_qa_raw.json",
+    "bytes": 1304,
+    "sha256": "808d1c39f6ee6dab580fe335b548816390c5e6ee8f483d1c02c2b34f6a84e616"
+  },
+  {
     "path": "export_presets.cfg",
     "bytes": 3033,
-    "sha256": "1f2ec476a03a9964093317cb05f4d188110d656373b51901552fb8ae396bbb88"
+    "sha256": "4a7997e1768dfc2d123419f75238738587ad43421d10e28aabb00a81961d1541"
   },
   {
     "path": "main.tscn",
@@ -496,8 +511,8 @@
   },
   {
     "path": "scripts/main.gd",
-    "bytes": 85203,
-    "sha256": "99e00b1ec13b0bcf21c010fdac4596c2db5fad4b8638b474cdfe6e3290eb1d71"
+    "bytes": 89418,
+    "sha256": "c55e7544204969add3fc4aac2423d4946c3742d31f041eec4b82bf16b2b453ba"
   },
   {
     "path": "scripts/main.gd.uid",
@@ -546,8 +561,8 @@
   },
   {
     "path": "scripts/pieces.gd",
-    "bytes": 12763,
-    "sha256": "3ebaf62b4ce75889dc1e764c6bba54b7555484a55ddaf5911768d25051a8d777"
+    "bytes": 16004,
+    "sha256": "32ee314928bbad773f46301edbc428cbcf54ef5f9a3120f919a2d7c8ff8ebb63"
   },
   {
     "path": "scripts/pieces.gd.uid",
@@ -576,8 +591,8 @@
   },
   {
     "path": "tests/export_figures.gd",
-    "bytes": 639,
-    "sha256": "7b0c9145b43853b9b43e3b150ac5fc6daa6ea539829c3532c10a2a585a5db96d"
+    "bytes": 926,
+    "sha256": "0694c98be88318b076e2153575b1e82b2a9867d085f68d2930f17c6a61951325"
   },
   {
     "path": "tests/export_figures.gd.uid",
@@ -655,6 +670,16 @@
     "sha256": "1c4703381dcc85c5ae6a0d3a41e362c25fa4d6c46172410eac2b522ae3fc7c06"
   },
   {
+    "path": "tests/test_figure_input.gd",
+    "bytes": 3599,
+    "sha256": "d7f10bd78cec6b2aee37bf6afcea47008fe81e1a5611a7b795cd46d8025c23f0"
+  },
+  {
+    "path": "tests/test_figure_input.gd.uid",
+    "bytes": 20,
+    "sha256": "438cf4afe803ea1c2f831d17856cbbfc99f9eaea612bb2a0903b8dbfc93aa957"
+  },
+  {
     "path": "tests/test_figure_mesh.gd",
     "bytes": 4767,
     "sha256": "bdc823acb70e8bbadf1935795b89cbf9b6bdc3200db85e37ea866bd0b8c8d966"
@@ -686,8 +711,8 @@
   },
   {
     "path": "tests/test_hud.gd",
-    "bytes": 4117,
-    "sha256": "ad0022a70024980826f02810608c477c8aae789ac97e8e0ec700177e7a6c9590"
+    "bytes": 4416,
+    "sha256": "53258d90e2d29ff07654d52096ea5231429b41ea29c050602fa26b4e18761153"
   },
   {
     "path": "tests/test_hud.gd.uid",
@@ -783,6 +808,11 @@
     "path": "tests/test_workflows.gd.uid",
     "bytes": 20,
     "sha256": "1f0f00ead3619190608f2dd2cbb12d4f8d64febf42fb40f430f2c2ff1c57c6db"
+  },
+  {
+    "path": "tests/web_figure_art_qa.py",
+    "bytes": 6080,
+    "sha256": "aa9b36a3f462412e44dc00f23e83360ee7f27029201a58b1fe56d84b065b2b23"
   },
   {
     "path": "tests/web_figure_benchmark.py",

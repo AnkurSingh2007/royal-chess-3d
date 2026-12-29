@@ -118,6 +118,7 @@ var court_banner_panels:=0
 var court_arch_panels:=0
 var court_banner_batch:MultiMeshInstance3D
 var court_arch_batch:MultiMeshInstance3D
+var rear_court:Node3D
 var sm_gold:StandardMaterial3D
 var sm_wood:StandardMaterial3D
 var sm_light:StandardMaterial3D
@@ -164,6 +165,7 @@ var discard_dialog:ConfirmationDialog
 var new_match_export:Button
 var warned_replace_identity:=""
 var render_bench_running:=false
+var art_fixture_index:=-1
 var puzzle_from_home:=false
 var last_tick_ms:=-1
 var requested_ai:=true
@@ -283,28 +285,29 @@ func _build_world()->void:
 			var z:float=-6.45+j*0.45
 			Figures.rod(self,Vector3(side_x*6.6,-0.1,z-0.16),Vector3(side_x*6.6,0.47,z+0.16),0.035,sm_arch)
 			Figures.rod(self,Vector3(side_x*6.6,-0.1,z+0.16),Vector3(side_x*6.6,0.47,z-0.16),0.035,sm_arch)
+	rear_court=Node3D.new();rear_court.name="RearCourt";add_child(rear_court)
 	var arch_origins:Array[Vector3]=[]
 	for i in range(5):
 		var x:float=(i-2)*2.25
-		_pillar(Vector3(x-1.05,0,-6.1),3.0)
-		if i==4:_pillar(Vector3(x+1.05,0,-6.1),3.0)
+		_pillar(Vector3(x-1.05,0,-6.1),3.0,rear_court)
+		if i==4:_pillar(Vector3(x+1.05,0,-6.1),3.0,rear_court)
 		for j in range(12):
 			var a:=PI*j/12
 			var b:=PI*(j+1)/12
-			Figures.rod(self,Vector3(x+cos(a)*1.02,2.14+sin(a)*0.76,-6.1),Vector3(x+cos(b)*1.02,2.14+sin(b)*0.76,-6.1),0.1,sm_arch)
+			Figures.rod(rear_court,Vector3(x+cos(a)*1.02,2.14+sin(a)*0.76,-6.1),Vector3(x+cos(b)*1.02,2.14+sin(b)*0.76,-6.1),0.1,sm_arch)
 		arch_origins.append(Vector3(x,2.14,-5.98))
-		Figures.box(self,Vector3(x,2.9,-5.96),Vector3(0.085,0.085,0.04),sm_gold,Vector3(0,0,45))
-	Figures.box(self,Vector3(0,3.02,-6.1),Vector3(11.8,0.22,0.34),sm_arch)
-	Figures.box(self,Vector3(0,3.18,-6.1),Vector3(12.1,0.13,0.45),sm_gold)
+		Figures.box(rear_court,Vector3(x,2.9,-5.96),Vector3(0.085,0.085,0.04),sm_gold,Vector3(0,0,45))
+	Figures.box(rear_court,Vector3(0,3.02,-6.1),Vector3(11.8,0.22,0.34),sm_arch)
+	Figures.box(rear_court,Vector3(0,3.18,-6.1),Vector3(12.1,0.13,0.45),sm_gold)
 	var banner:=_mesh_mat("#6b3b2a",0.03,0.91)
 	var banner_green:=_mesh_mat("#284a3c",0.02,0.86)
 	var plant:=_mesh_mat("#2f5639",0.03,0.88)
 	for sx in [-1.0,1.0]:
 		var x:float=sx*5.5
-		Figures.rod(self,Vector3(x-0.38,2.9,-5.85),Vector3(x+0.38,2.9,-5.85),0.04,sm_gold)
-		Figures.box(self,Vector3(x,2.30,-5.88),Vector3(0.58,1.10,0.045),banner)
-		Figures.box(self,Vector3(x,1.76,-5.85),Vector3(0.58,0.045,0.05),sm_gold)
-		Figures.box(self,Vector3(x,2.26,-5.84),Vector3(0.07,0.64,0.02),sm_gold)
+		Figures.rod(rear_court,Vector3(x-0.38,2.9,-5.85),Vector3(x+0.38,2.9,-5.85),0.04,sm_gold)
+		Figures.box(rear_court,Vector3(x,2.30,-5.88),Vector3(0.58,1.10,0.045),banner)
+		Figures.box(rear_court,Vector3(x,1.76,-5.85),Vector3(0.58,0.045,0.05),sm_gold)
+		Figures.box(rear_court,Vector3(x,2.26,-5.84),Vector3(0.07,0.64,0.02),sm_gold)
 		for z in [-4.7,3.8]:
 			Figures.cylinder(self,Vector3(x,-0.20,z),0.28,0.21,0.43,sm_wood)
 			Figures.cylinder(self,Vector3(x,0.03,z),0.30,0.27,0.065,sm_gold)
@@ -314,12 +317,13 @@ func _build_world()->void:
 	var panel_origins:Array[Vector3]=[]
 	for i in range(4):
 		var x:float=(i-1.5)*2.25
-		Figures.box(self,Vector3(x,0.62,-6.22),Vector3(1.72,1.48,0.12),banner_green)
-		Figures.box(self,Vector3(x,1.31,-6.13),Vector3(1.77,0.065,0.17),sm_gold)
+		Figures.box(rear_court,Vector3(x,0.62,-6.22),Vector3(1.72,1.48,0.12),banner_green)
+		Figures.box(rear_court,Vector3(x,1.31,-6.13),Vector3(1.77,0.065,0.17),sm_gold)
 		panel_origins.append(Vector3(x,0.61,-6.154))
 	_batch_royal_banners(panel_origins)
 	_batch_arch_inlay(arch_origins)
 	_batch_static_court()
+	_batch_static_court(rear_court)
 	piece_layer=Node3D.new();add_child(piece_layer)
 	marker_layer=Node3D.new();add_child(marker_layer)
 	camera=Camera3D.new();camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.keep_aspect=Camera3D.KEEP_WIDTH;camera.size=10.6
@@ -362,7 +366,7 @@ func _batch_royal_banners(positions:Array[Vector3])->void:
 	var face:=QuadMesh.new();face.size=Vector2(1.6,1.31);face.material=cloth
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=face;mm.instance_count=positions.size()
 	for i in positions.size():mm.set_instance_transform(i,Transform3D(Basis.IDENTITY,positions[i]))
-	var batch:=MultiMeshInstance3D.new();batch.name="RoyalBannerPanels";batch.multimesh=mm;batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(batch)
+	var batch:=MultiMeshInstance3D.new();batch.name="RoyalBannerPanels";batch.multimesh=mm;batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;rear_court.add_child(batch)
 	court_banner_panels=positions.size();court_banner_batch=batch
 func _batch_arch_inlay(positions:Array[Vector3])->void:
 	# A shallow carved ribbon is enough at the front of each arch. One
@@ -383,15 +387,16 @@ func _batch_arch_inlay(positions:Array[Vector3])->void:
 	ribbon.surface_set_material(0,_mesh_mat("#a07846",0.42,0.52))
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=ribbon;mm.instance_count=positions.size()
 	for i in positions.size():mm.set_instance_transform(i,Transform3D(Basis.IDENTITY,positions[i]))
-	var batch:=MultiMeshInstance3D.new();batch.name="RoyalArchInlay";batch.multimesh=mm;batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(batch)
+	var batch:=MultiMeshInstance3D.new();batch.name="RoyalArchInlay";batch.multimesh=mm;batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;rear_court.add_child(batch)
 	court_arch_panels=positions.size();court_arch_batch=batch
-func _batch_static_court()->void:
+func _batch_static_court(parent:Node3D=null)->void:
+	var region:Node3D=self if parent==null else parent
 	# Batch repeated architectural primitives without changing the geometry,
 	# materials, per-instance transforms or playable piece nodes. The court
-	# is small and always visible, so grouping avoids CPU draw submission
+	# is grouped by visibility region, so grouping avoids draw submission
 	# overhead rather than trading away useful spatial culling.
 	var groups:Dictionary={}
-	for child in get_children():
+	for child in region.get_children():
 		if child is not MeshInstance3D:continue
 		var mesh_:Mesh=child.mesh
 		var shape_key:=""
@@ -410,18 +415,19 @@ func _batch_static_court()->void:
 		var first:MeshInstance3D=group[0]
 		var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=first.mesh;mm.instance_count=group.size()
 		for i in range(group.size()):mm.set_instance_transform(i,group[i].transform)
-		var batch:=MultiMeshInstance3D.new();batch.multimesh=mm;batch.material_override=first.material_override;batch.cast_shadow=first.cast_shadow;add_child(batch)
+		var batch:=MultiMeshInstance3D.new();batch.multimesh=mm;batch.material_override=first.material_override;batch.cast_shadow=first.cast_shadow;region.add_child(batch)
 		for node in group:node.free()
 		court_objects_after+=1
 
-func _pillar(p:Vector3,h:float)->void:
-	Figures.box(self,p+Vector3(0,-0.03,0),Vector3(0.4,0.2,0.4),sm_arch)
-	Figures.cylinder(self,p+Vector3(0,h*0.5,0),0.13,0.17,h,sm_arch)
-	Figures.cylinder(self,p+Vector3(0,h-0.08,0),0.2,0.13,0.16,sm_gold)
-	Figures.box(self,p+Vector3(0,h,0),Vector3(0.35,0.14,0.35),sm_arch)
+func _pillar(p:Vector3,h:float,parent:Node3D=null)->void:
+	var region:Node3D=self if parent==null else parent
+	Figures.box(region,p+Vector3(0,-0.03,0),Vector3(0.4,0.2,0.4),sm_arch)
+	Figures.cylinder(region,p+Vector3(0,h*0.5,0),0.13,0.17,h,sm_arch)
+	Figures.cylinder(region,p+Vector3(0,h-0.08,0),0.2,0.13,0.16,sm_gold)
+	Figures.box(region,p+Vector3(0,h,0),Vector3(0.35,0.14,0.35),sm_arch)
 	if h>2.5:
-		Figures.cylinder(self,p+Vector3(0,0.18,0),0.19,0.19,0.055,sm_gold)
-		Figures.cylinder(self,p+Vector3(0,h-0.31,0),0.16,0.16,0.045,sm_gold)
+		Figures.cylinder(region,p+Vector3(0,0.18,0),0.19,0.19,0.055,sm_gold)
+		Figures.cylinder(region,p+Vector3(0,h-0.31,0),0.16,0.16,0.045,sm_gold)
 func _board_label(text_:String,p:Vector3,rotation_:float)->void:
 	var l:=Label3D.new();l.text=text_;l.font_size=30;l.pixel_size=0.0045;l.modulate=Color("#f3d49b")
 	l.position=p;l.rotation_degrees=Vector3(-90,rotation_,0);add_child(l)
@@ -442,6 +448,10 @@ func _polish_mesh(original:Mesh,p:int)->Mesh:
 		polished.surface_set_material(i,mat)
 	return polished
 func _set_camera()->void:
+	# The rear colonnade is behind the board in Court; when viewing from
+	# South it becomes a foreground obstruction. Hide that region (not the
+	# side balustrades or game pieces/shadows) for a clear playable board.
+	if is_instance_valid(rear_court):rear_court.visible=camera_index!=2
 	# Front-facing decoration has no role in the overhead tactical view.
 	if is_instance_valid(court_banner_batch):court_banner_batch.visible=camera_index!=1
 	if is_instance_valid(court_arch_batch):court_arch_batch.visible=camera_index!=1
@@ -1006,27 +1016,49 @@ func _selection(sq:int)->void:
 	for m in selected_moves:
 		if not done.has(m["to"]):
 			_mark(m["to"],Color("#20b35c"),game.board[m["to"]]!=0);done[m["to"]]=true
+func _figure_anchor_distance(node:Node3D,pos:Vector2)->float:
+	# Score a base and two readable body points in projected screen space,
+	# not an unlimited AABB: a long elephant trunk or royal plume should
+	# never claim an entire adjacent square. Values come from the complete
+	# authored mesh, so a taller or shorter replacement remains tappable.
+	var figure:=node.get_node_or_null("Figure") as MeshInstance3D
+	var base_distance:=camera.unproject_position(node.global_position).distance_to(pos)
+	if figure==null or figure.mesh==null:return base_distance
+	var bounds:=figure.mesh.get_aabb()
+	var center:=bounds.get_center()
+	var x:=clampf(center.x,-0.1,0.1)
+	var z:=clampf(center.z,-0.14,0.14)
+	var torso:=clampf(bounds.position.y+bounds.size.y*0.52,0.28,0.96)
+	var upper:=clampf(bounds.position.y+bounds.size.y*0.78,torso,1.28)
+	var middle_distance:=camera.unproject_position(figure.to_global(Vector3(x,torso,z))).distance_to(pos)
+	var upper_distance:=camera.unproject_position(figure.to_global(Vector3(x,upper,z))).distance_to(pos)
+	return minf(base_distance,minf(middle_distance,upper_distance))
+
 func _hit_square(pos:Vector2)->int:
 	var origin:=camera.project_ray_origin(pos);var d:=camera.project_ray_normal(pos)
 	if absf(d.y)<0.0001:return -1
 	var v:=origin+d*((0.145-origin.y)/d.y)
 	var file:=floori(v.x+4.0);var rank:=7-floori(v.z+4.0)
 	var direct:=Chess.square(file,rank) if Chess.valid_xy(file,rank) else -1
-	# Exact selected legal destination takes priority over a nearby high figurine.
-	if direct>=0:
-		if selected_moves.any(func(m):return m["to"]==direct):return direct
-		if Chess.sign_piece(game.board[direct])==game.side:
-			var base_distance:=camera.unproject_position(_square_world(direct)).distance_to(pos)
-			if base_distance<=22.0:return direct
-	# A tap on the upper figurine should resolve to the nearest playable torso.
-	var best:=direct;var best_distance:=34.0
+	# Tactical uses exact square ownership. A selected legal board-plane
+	# destination always wins over the projection of a nearby tall figure.
+	if camera_index==1:return direct
+	if direct>=0 and selected_moves.any(func(m):return m["to"]==direct):return direct
+	# Court/South: among playable friendly pieces and selected legal
+	# captures, pick the nearest of the base and capped mesh-derived body
+	# anchors. Do not give an arbitrary nearby friendly base precedence
+	# over the torso the player is actually touching.
+	var square_width:=camera.unproject_position(_square_world(0)).distance_to(camera.unproject_position(_square_world(1)))
+	var best:=direct
+	var best_distance:=minf(34.0,square_width*0.48)
+	var found:=false
 	for sq in board_nodes:
 		var occupant:int=game.board[sq]
 		if Chess.sign_piece(occupant)!=game.side and not selected_moves.any(func(m):return m["to"]==sq):continue
 		var node:Node3D=board_nodes[sq]
-		var dist:=camera.unproject_position(node.position+Vector3(0,0.53,0)).distance_to(pos)
-		if dist<best_distance:
-			best_distance=dist;best=sq
+		var dist:=_figure_anchor_distance(node,pos)
+		if dist<best_distance-0.001 or (found and is_equal_approx(dist,best_distance) and sq==direct):
+			best_distance=dist;best=sq;found=true
 	return best
 func _input(event:InputEvent)->void:
 	if reviewing or at_home or is_instance_valid(loading_layer) or not is_instance_valid(camera) or not is_instance_valid(settings_panel):return
@@ -1182,6 +1214,11 @@ func _analysis()->void:
 	if not puzzle_mode and not thinking and game_result=="":_search("analysis")
 func _unhandled_key_input(event:InputEvent)->void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:return
+	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--royal-art") and OS.get_cmdline_user_args().has("--fresh") and not at_home:
+		if event.keycode==KEY_F7:
+			_debug_art_fixture();get_viewport().set_input_as_handled();return
+		if event.keycode==KEY_F9:
+			_debug_art_touch_points();get_viewport().set_input_as_handled();return
 	if event.keycode==KEY_F8 and OS.is_debug_build() and OS.get_cmdline_user_args().has("--royal-bench") and OS.get_cmdline_user_args().has("--fresh") and not at_home:
 		_debug_render_bench();get_viewport().set_input_as_handled();return
 	if pgn_dialog.visible:
@@ -1258,6 +1295,36 @@ func _redo()->void:
 		if match_outcome.is_empty():_set_match_outcome(Outcome.clock_outcome(game,times,time_limit))
 		if not match_outcome.is_empty():break
 	_refresh();_save_game();_archive_finished();_maybe_ai()
+# Debug-only isolated art rig. Deliberate F7 advances from a crowded
+# comparison board to legal King and Rook capture fixtures. F9 reports
+# projected points for the physical browser touch regression, not moves.
+func _debug_art_fixture()->void:
+	var fixtures:=["8/4p3/3qkb1r/8/R2QKB2/4P3/8/8 w - - 0 1",
+		"7k/8/8/4B3/4Kr2/4B3/8/8 w - - 0 1",
+		"7k/8/8/4B3/4Rr2/4B3/8/K7 w - - 0 1",
+		"8/8/4b3/4kR2/4b3/8/8/7K b - - 0 1",
+		"k7/8/4b3/4rR2/4b3/8/8/7K b - - 0 1"]
+	art_fixture_index=(art_fixture_index+1)%fixtures.size()
+	time_limit=0;increment=0;vs_ai=false;reduced_motion=true
+	_new_match()
+	if not game.load_fen(fixtures[art_fixture_index]):return
+	_rebuild_pieces();_selection(-1);_refresh()
+	print("ROYAL ART FIXTURE "+str(art_fixture_index))
+
+func _debug_art_touch_points()->void:
+	if art_fixture_index<1:return
+	var from:=Chess.parse_square("e4" if art_fixture_index<=2 else "e5")
+	var target:=Chess.parse_square("f4" if art_fixture_index<=2 else "f5")
+	var figure:Node3D=board_nodes[from]
+	var enemy:Node3D=board_nodes[target]
+	var body:=Vector3(0,0.88,0.06) if art_fixture_index%2==1 else Vector3(0,0.57,0.04)
+	var from_point:=camera.unproject_position(figure.to_global(body))
+	var to_point:=camera.unproject_position(enemy.to_global(Vector3(0,0.57,0.04)))
+	if camera_index==1:
+		from_point=camera.unproject_position((figure.get_node("PieceSymbol") as Sprite3D).global_position)
+		to_point=camera.unproject_position((enemy.get_node("PieceSymbol") as Sprite3D).global_position)
+	var extent:=get_viewport().get_visible_rect().size
+	print("ROYAL ART TOUCH "+JSON.stringify({"fixture":art_fixture_index,"camera":camera_index,"extent":[extent.x,extent.y],"from":[from_point.x,from_point.y],"to":[to_point.x,to_point.y],"move":Chess.name_of(from)+Chess.name_of(target)}))
 # Explicit offline debug-only A/B capture; does not run in the installed
 # preview's ordinary workflow or log user games.
 func _debug_render_bench()->void:

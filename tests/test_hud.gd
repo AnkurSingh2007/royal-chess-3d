@@ -7,21 +7,23 @@ func run():
 	assert(main.court_objects_before>200 and main.court_objects_after<main.court_objects_before/2)
 	print("STATIC_COURT_OBJECTS ",main.court_objects_before," -> ",main.court_objects_after)
 	var rendered_instances:=0
-	for child in main.get_children():
-		if child is MeshInstance3D:rendered_instances+=1
-		elif child is MultiMeshInstance3D:rendered_instances+=child.multimesh.instance_count
+	for region in [main,main.rear_court]:
+		for child in region.get_children():
+			if child is MeshInstance3D:rendered_instances+=1
+			elif child is MultiMeshInstance3D:rendered_instances+=child.multimesh.instance_count
 	# All original court shapes, plus the already-batched 117 paving tiles and 64 squares.
 	assert(main.court_banner_panels==4 and main.court_arch_panels==5)
-	var panels:MultiMeshInstance3D=main.get_node("RoyalBannerPanels")
+	var panels:MultiMeshInstance3D=main.get_node("RearCourt/RoyalBannerPanels")
 	assert(panels.multimesh.instance_count==4 and panels.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	assert(panels.multimesh.mesh.material.albedo_texture!=null)
-	var trim:MultiMeshInstance3D=main.get_node("RoyalArchInlay")
+	var trim:MultiMeshInstance3D=main.get_node("RearCourt/RoyalArchInlay")
 	assert(trim.multimesh.instance_count==5 and trim.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	assert(trim.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size()==144)
 	assert(rendered_instances==main.court_objects_before+181+main.court_banner_panels+main.court_arch_panels)
-	main._cycle_camera();assert(not panels.visible and not trim.visible)
-	main._cycle_camera();assert(panels.visible and trim.visible)
-	main._cycle_camera()
+	main._cycle_camera();assert(not panels.visible and not trim.visible and main.rear_court.visible)
+	main._cycle_camera();assert(not main.rear_court.visible and not panels.is_visible_in_tree() and not trim.is_visible_in_tree())
+	assert(main.piece_layer.is_visible_in_tree())
+	main._cycle_camera();assert(main.rear_court.visible and panels.is_visible_in_tree() and trim.is_visible_in_tree())
 	main.vs_ai=false;main._new_match()
 	assert(main.ivory_role.text=="IVORY  ·  Player 1" and main.bronze_role.text=="BRONZE  ·  Player 2")
 	assert(main.ivory_state.text.begins_with("TO MOVE") and main.bronze_state.text.begins_with("WAITING"))

@@ -46,6 +46,52 @@ static func cloth_profile(parent:Node3D,profile:Array[Vector2],m:Material,fold:f
 	st.generate_normals()
 	st.index()
 	return mesh(parent,st.commit(),m,Vector3.ZERO)
+# Original broad fabric ribbons for the King: visible at mobile play size
+# rather than relying on many tiny beads. The front and back are authored
+# separately so their winding and shallow garment relief remain correct.
+static func sash_strip(parent:Node3D,points:Array[Vector3],width:float,material:Material,front:bool)->void:
+	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var edges:Array[Vector3]=[]
+	for i in range(points.size()):
+		var previous:=points[maxi(0,i-1)]
+		var following:=points[mini(points.size()-1,i+1)]
+		var direction:=Vector2(following.x-previous.x,following.y-previous.y).normalized()
+		var across:=Vector3(-direction.y,direction.x,0)*width*0.5
+		edges.append(points[i]+across);edges.append(points[i]-across)
+	for i in range(points.size()-1):
+		var j:=i*2
+		var vertices:=[edges[j],edges[j+2],edges[j+1],edges[j+1],edges[j+2],edges[j+3]]
+		if not front:
+			vertices=[edges[j],edges[j+1],edges[j+2],edges[j+1],edges[j+3],edges[j+2]]
+		for vertex in vertices:
+			st.set_normal(Vector3.BACK if front else Vector3.FORWARD)
+			st.add_vertex(vertex)
+	st.index();mesh(parent,st.commit(),material,Vector3.ZERO)
+
+static func king_sash(parent:Node3D,cloth:Material,gold:Material)->void:
+	var ivory:=((cloth as StandardMaterial3D).albedo_color.get_luminance()>0.4)
+	var accent:=mat(Color("#275f48") if ivory else Color("#b87336"),0.06,0.57)
+	# Asymmetric shoulder to opposite hip; broad gold edge, colored textile.
+	# Each path lies just outside the tailored coat rather than crossing it.
+	var front:Array[Vector3]=[Vector3(-0.137,0.79,0.118),Vector3(-0.094,0.735,0.154),Vector3(-0.030,0.66,0.161),Vector3(0.047,0.575,0.139),Vector3(0.112,0.505,0.108)]
+	var back:Array[Vector3]=[]
+	for vertex in front:back.append(Vector3(vertex.x,vertex.y,-vertex.z-0.014))
+	sash_strip(parent,front,0.118,gold,true);sash_strip(parent,back,0.118,gold,false)
+	for i in front.size():front[i].z+=0.008;back[i].z-=0.008
+	sash_strip(parent,front,0.078,accent,true);sash_strip(parent,back,0.078,accent,false)
+	# The shoulder clasp and two bold motifs remain legible at small scale.
+	ball(parent,Vector3(-0.131,0.78,0.151),0.049,gold,Vector3(1.0,0.94,0.48))
+	ball(parent,Vector3(-0.131,0.78,0.172),0.027,accent,Vector3(0.95,1.0,0.54))
+	for i in [2,3]:
+		var point:=front[i]+Vector3(0,0,0.006)
+		box(parent,point,Vector3(0.025,0.025,0.013),gold,Vector3(0,0,45))
+	# A wide sash knot and short split textile ends give the King a clear
+	# asymmetric profile, avoiding long shapes outside the pedestal.
+	ball(parent,Vector3(0.136,0.505,0.101),0.055,gold,Vector3(0.9,0.72,0.7))
+	rod(parent,Vector3(0.142,0.478,0.127),Vector3(0.177,0.275,0.131),0.032,accent,0.045)
+	rod(parent,Vector3(0.115,0.47,0.128),Vector3(0.098,0.295,0.135),0.027,accent,0.037)
+	rod(parent,Vector3(0.154,0.28,0.155),Vector3(0.2,0.28,0.155),0.012,gold)
+
 static func necklace(parent:Node3D,center:Vector3,width:float,drop:float,radius:float,m:Material)->void:
 	for i in range(13):
 		var a:=float(i)/12*PI
@@ -84,11 +130,16 @@ static func face(parent:Node3D,y:float,cloth:Material,gold:Material,skin:Materia
 		ball(parent,Vector3(0,y-0.048,0.097),0.020,mat(Color("#8c4736")),Vector3(1.1,0.45,0.37))
 		ball(parent,Vector3(0,y+0.033,0.096),0.009,gold)
 	if kind==6:
-		ball(parent,Vector3(0.027,y+0.146,0.117),0.032,gold)
-		ball(parent,Vector3(0.027,y+0.147,0.139),0.018,mat(Color("#216e53"),0.3,0.24))
-		rod(parent,Vector3(0.04,y+0.17,0.07),Vector3(0.08,y+0.39,0.04),0.014,gold,0.001)
-		for i in range(5):
-			rod(parent,Vector3(0.05+i*0.004,y+0.22+i*0.024,0.06),Vector3(0.02+i*0.015,y+0.30+i*0.018,0.045),0.003,gold)
+		var emerald:=mat(Color("#286f55"),0.3,0.3)
+		# Distinct jeweled, asymmetric turban crest with a broad sculpted
+		# feather, rather than fine strands that disappear at board size.
+		ball(parent,Vector3(0.035,y+0.146,0.118),0.05,gold,Vector3(1.0,1.12,0.65))
+		ball(parent,Vector3(0.035,y+0.147,0.15),0.026,emerald,Vector3(0.9,1.12,0.72))
+		var feather:=ball(parent,Vector3(0.084,y+0.267,0.064),0.095,emerald,Vector3(0.4,1.18,0.36))
+		feather.rotation_degrees.z=-22
+		var small_feather:=ball(parent,Vector3(0.126,y+0.231,0.054),0.065,gold,Vector3(0.42,1.12,0.31))
+		small_feather.rotation_degrees.z=-42
+		rod(parent,Vector3(0.041,y+0.17,0.097),Vector3(0.123,y+0.367,0.077),0.012,gold,0.006)
 		# Turban tail is visible from the rear of the model.
 		box(parent,Vector3(0.015,y-0.11,-0.13),Vector3(0.08,0.30,0.018),turban,Vector3(-9,0,-10))
 static func person(parent:Node3D,origin:Vector3,h:float,cloth:Material,stone:Material,gold:Material,skin:Material,hair:Material,kind:int)->void:
@@ -101,11 +152,13 @@ static func person(parent:Node3D,origin:Vector3,h:float,cloth:Material,stone:Mat
 		for x in [-0.085,0.085]:
 			cylinder(b,Vector3(x,0.19,0),0.052,0.059,0.36,stone)
 			ball(b,Vector3(x,0.05,0.05),0.064,gold,Vector3(0.8,0.45,1.5))
-		cloth_profile(b,[Vector2(0.13,0.176),Vector2(0.24,0.17),Vector2(0.36,0.161),Vector2(0.50,0.13),Vector2(0.62,0.115)],cloth,0.035)
+		if kind==6:
+			cloth_profile(b,[Vector2(0.12,0.201),Vector2(0.24,0.188),Vector2(0.36,0.165),Vector2(0.50,0.13),Vector2(0.62,0.115)],cloth,0.065)
+		else:cloth_profile(b,[Vector2(0.13,0.176),Vector2(0.24,0.17),Vector2(0.36,0.161),Vector2(0.50,0.13),Vector2(0.62,0.115)],cloth,0.035)
 		cylinder(b,Vector3(0,0.22,0),0.157,0.176,0.045,gold)
 	cloth_profile(b,[Vector2(0.49,0.112),Vector2(0.57,0.142),Vector2(0.70,0.17),Vector2(0.79,0.158),Vector2(0.84,0.082)],cloth,0.025)
 	cylinder(b,Vector3(0,0.52,0),0.125,0.14,0.04,gold)
-	rod(b,Vector3(-0.035,0.38,0.135),Vector3(0.092,0.82,0.12),0.018,gold)
+	if kind!=6:rod(b,Vector3(-0.035,0.38,0.135),Vector3(0.092,0.82,0.12),0.018,gold)
 	rod(b,Vector3(0,0.28,0.183),Vector3(0,0.52,0.122),0.016,gold)
 	for s in [-1.0,1.0]:
 		rod(b,Vector3(s*0.14,0.77,0),Vector3(s*0.22,0.48,0.045),0.065,cloth,0.047)
@@ -114,16 +167,15 @@ static func person(parent:Node3D,origin:Vector3,h:float,cloth:Material,stone:Mat
 	cylinder(b,Vector3(0,0.86,0),0.066,0.08,0.14,skin)
 	face(b,0.99,cloth,gold,skin,hair,kind)
 	if kind==6:
-		# Fine gold hems, embroidered front and back panels, double necklace.
-		trim(b,0.16,0.176,gold)
+		# Wide hem and color-block sash, visible in the actual portrait
+		# camera. Replace the previous tiny repeated bead rows with these
+		# more expressive shapes while keeping the character's base.
+		trim(b,0.14,0.199,gold)
 		trim(b,0.52,0.13,gold)
-		for x in [-0.055,0.055]:
-			rod(b,Vector3(x,0.18,0.146),Vector3(x,0.52,0.108),0.009,gold)
-			for i in range(7):
-				ball(b,Vector3(x,0.21+i*0.042,0.146-i*0.005),0.012,gold,Vector3(1,1,0.48))
-		necklace(b,Vector3(0,0.80,0.126),0.084,0.09,0.012,gold)
-		necklace(b,Vector3(0,0.78,0.134),0.071,0.12,0.009,gold)
-		rod(b,Vector3(-0.12,0.80,-0.118),Vector3(0.09,0.50,-0.12),0.023,gold)
+		trim(b,0.19,0.19,gold)
+		king_sash(b,cloth,gold)
+		necklace(b,Vector3(0,0.805,0.128),0.084,0.07,0.014,gold)
+		ball(b,Vector3(0,0.728,0.155),0.035,gold,Vector3(1,1.2,0.6))
 		# Distinct king jewel and ceremonial side ornament.
 		ball(b,Vector3(0,1.09,0.13),0.042,gold,Vector3(1,1.3,0.55))
 		rod(b,Vector3(0.23,0.46,0.03),Vector3(0.34,0.12,0.04),0.033,gold,0.012)

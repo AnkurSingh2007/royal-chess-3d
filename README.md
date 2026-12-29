@@ -1,5 +1,12 @@
-# Royal Chess 3D — preview 0.7.0
+# Royal Chess 3D — preview 0.8.0
 Royal Chess 3D is a local-only Android chess project inspired by the supplied Indian Royal Court visual references. This is a playable engineering preview, not the final professional art or commercial release.
+
+## What's new in 0.8.0
+- Crowded oblique-camera piece taps now use capped, complete-mesh-derived body anchors and the base. A reproduced King/Rook torso tap selected the adjacent bishop in the old implementation. Preserves exact legal destination priority and Tactical square ownership. New regression covers both factions, Court/South/Tactical, neighbor bases and legal capture, at both portrait sizes.
+- First richer original King pair: broad asymmetric colored sash and woven-looking gold trim, tailored flared robe, bold jeweled turban and feather profile instead of miniature bead rows. Both Kings preserve their base footprint and existing badge identities; each model reduces original source triangles from 5,886 to 5,392 while allowing one extra color material. Original/new actual Court portrait comparison passed; the models remain stylized. All other ten GLBs are unchanged.
+
+- South camera no longer places the rear palace arch and banners in front of the playing area. The rear court is a separate visibility region; board, pieces and side railings remain visible. Actual South view showed the repaired clear board.
+- All 17 headless suites passed. Actual WebGL portrait comparison and 390×844 / 360×800 physical browser touch capture tests passed in Court, South and Tactical for both sides. [Art and input QA details](docs/king_art_and_touch_qa.md). vCode 11, same Tactical package and signer, ARM64 portrait, identical offline engine. Android phone install/heat/FPS remain untested; v0.8 APK is an owner preview, not a public GitHub APK.
 
 ## What's new in 0.7.0
 - Complete static figure import preserves all visible nested meshes, transforms, material overrides, bounds and imported LODs; unsupported animation/skinning paths retain the existing procedural fallback. Floating tactical icons use the top of the complete figure.
@@ -65,6 +72,7 @@ godot --headless --path . --script res://tests/test_portrait.gd -- --fresh
 godot --headless --path . --script res://tests/test_symbols.gd -- --fresh
 godot --headless --path . --script res://tests/test_hud.gd -- --fresh
 godot --headless --path . --script res://tests/test_figure_mesh.gd -- --fresh
+godot --headless --path . --script res://tests/test_figure_input.gd -- --fresh
 godot --headless --path . --script res://tests/test_pawn_palette.gd -- --fresh
 # Use isolated user data for the save migration test.
 XDG_DATA_HOME="$(mktemp -d /tmp/royal-home-test-data.XXXXXX)" godot --headless --path . --script res://tests/test_home.gd -- --isolated-home-test
