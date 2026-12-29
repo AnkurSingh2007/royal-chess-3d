@@ -90,5 +90,5 @@ func run()->void:
 	f=FileAccess.open(SAVE,FileAccess.WRITE);f.store_string(JSON.stringify(obj));f.close()
 	main=await scene();assert(main.match_outcome.is_empty() and main.game_result=="");main.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
-	print("ROYAL_OUTCOMES_PASS checkmate both sides, timeout both sides, time draw, stale/ambiguous saves, claimed draw, untimed, undo, puzzle restoration, v2→v3 cold roundtrip")
+	print("ROYAL_OUTCOMES_PASS checkmate both sides, timeout both sides, time draw, stale/ambiguous saves, claimed draw, untimed, undo, puzzle restoration, legacy and v4 cold roundtrip")
 	quit()

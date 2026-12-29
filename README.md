@@ -1,6 +1,10 @@
 # Royal Chess 3D — preview 0.5.0
 Royal Chess 3D is a local-only Android chess project inspired by the supplied Indian Royal Court visual references. This is a playable engineering preview, not the final professional art or commercial release.
 
+## Main branch development (next preview)
+- Completed matches now archive from a settled terminal state in an atomic, bounded local store (200 records / 4 MiB). New match IDs are independent of move lists; v4 saves carry stable identity, start date, mode and completed revision. Eligible legacy saves use retry-safe import identity, leaving the original bytes untouched until an ordinary active save. Unknown legacy dates/roles stay unknown.
+- Take back after a completed result starts a new revision; the prior completion stays immutable. Redo archives only after recorded clocks are restored. A selected review uses its own validated move history, result, final clocks, and mode even when the live save is a different game. The PGN generator now regenerates SAN from legal moves with matching header/movetext result markers, actual time control, unknown date/result markers, and standard line wrapping ([PGN specification](https://www.saremba.de/chessgml/standards/pgn/pgn-complete.htm)). History browser and Copy PGN UI are still to be connected; the pinned v0.5.0 build has not changed.
+
 ## What's new in 0.5.0
 - Board-first portrait HUD puts the Bronze opponent above and Ivory player below, with accurate identities, explicit turn/final-clock tags, capture counts, last-move rings and a larger checked-king marker. The former unlabeled heuristic EVAL bar is removed; Analysis still reports the actual selected engine and evaluation.
 - Result card distinguishes wins, draws and unavailable historic outcomes; Review, Rematch, Take back and Home are separate actions. Promotion shows the original piece icon and full name, colored for the moving side. Tactical symbols have different rim shapes as well as colors.
@@ -56,6 +60,7 @@ godot --headless --path . --script res://tests/test_hud.gd -- --fresh
 XDG_DATA_HOME="$(mktemp -d /tmp/royal-home-test-data.XXXXXX)" godot --headless --path . --script res://tests/test_home.gd -- --isolated-home-test
 XDG_DATA_HOME="$(mktemp -d /tmp/royal-outcome-test-data.XXXXXX)" godot --headless --path . --script res://tests/test_outcomes.gd -- --isolated-outcome-test
 XDG_DATA_HOME="$(mktemp -d /tmp/royal-review-test-data.XXXXXX)" godot --headless --path . --script res://tests/test_review.gd -- --isolated-review-test
+XDG_DATA_HOME="$(mktemp -d /tmp/royal-archive-test-data.XXXXXX)" godot --headless --path . --script res://tests/test_archive.gd -- --isolated-archive-test
 godot --headless --path . -- --smoke
 godot --headless --path . --script res://tests/test_stockfish.gd -- /absolute/path/to/verified/stockfish19
 ```

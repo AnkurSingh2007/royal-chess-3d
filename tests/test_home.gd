@@ -56,7 +56,7 @@ func run()->void:
 	main=await scene();assert(main.match_started and main.game.board[to]==Chess.P and main.times==[555.0,599.0] and not main.vs_ai)
 	main._continue_match();main._go_home()
 	var read:=FileAccess.open(SAVE,FileAccess.READ);var stored=JSON.parse_string(read.get_as_text());read.close()
-	assert(stored.version==3 and stored.started==true and stored.moves==["e2e4"])
+	assert(stored.version==4 and stored.started==true and stored.moves==["e2e4"])
 	# A started game with zero moves remains explicitly resumable.
 	main._request_new_match(false);assert(main.new_match_dialog.visible and main.game.board[to]==Chess.P)
 	main.new_match_dialog.hide();main._start_requested_match();main._go_home()

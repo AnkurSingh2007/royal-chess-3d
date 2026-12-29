@@ -6,13 +6,13 @@
   },
   {
     "path": "QUALITY.md",
-    "bytes": 2535,
-    "sha256": "b00dccf679aaffcd45ad3ac4808b00cc5ca9dfa745723fd91729722e506f15ba"
+    "bytes": 2919,
+    "sha256": "09a82aa212429e1abe2fbd323ac2fe0d11150ba5ea10c2329b693e604fd81886"
   },
   {
     "path": "README.md",
-    "bytes": 8789,
-    "sha256": "4a6d8fe6b39d5ad1e9dff6f60205974efed817fcc27c645d55cc350f7d43d3cc"
+    "bytes": 10036,
+    "sha256": "6b1b0f9bbd4e5496be0cca185dc49b4b66c877311c6b73de3857cbb911856ebb"
   },
   {
     "path": "addons/royal_engine/plugin.cfg",
@@ -461,13 +461,23 @@
   },
   {
     "path": "scripts/main.gd",
-    "bytes": 66066,
-    "sha256": "de727af634a6443f5f1544bc6e8cea4c7fbed07d99344e2b85ca27642f7f5db3"
+    "bytes": 68680,
+    "sha256": "324bc81b9f9b28d0919be8f0b427f44f042b0f0117a07ad416ea0a4533b8e266"
   },
   {
     "path": "scripts/main.gd.uid",
     "bytes": 20,
     "sha256": "1db7862dc97f0b227629010f05097099dbb5f94d55c824028c6425fc5330a20b"
+  },
+  {
+    "path": "scripts/match_archive.gd",
+    "bytes": 2814,
+    "sha256": "df267094e8942c43d79a98217fe5c763af48003a9864786ca458f8af0863023b"
+  },
+  {
+    "path": "scripts/match_archive.gd.uid",
+    "bytes": 20,
+    "sha256": "876f9bbc4d9556e207dcd56d1f002807bc9bf4ef8dc01ead85bf06672c3eb943"
   },
   {
     "path": "scripts/match_outcome.gd",
@@ -478,6 +488,16 @@
     "path": "scripts/match_outcome.gd.uid",
     "bytes": 20,
     "sha256": "cfff70e7e691e8c51642eb536843c9d4e71e4ad6b9900977c57cf627ff8ed49b"
+  },
+  {
+    "path": "scripts/match_record.gd",
+    "bytes": 6800,
+    "sha256": "e7bd7cf40a43687b8690b3957cdb27517dccac1de91f0bdb6dee4a6543463468"
+  },
+  {
+    "path": "scripts/match_record.gd.uid",
+    "bytes": 19,
+    "sha256": "02151ac2e825a6a0c9e537aa2871c32771855b036194c7b9d5047e11e5dcc58c"
   },
   {
     "path": "scripts/pieces.gd",
@@ -570,6 +590,16 @@
     "sha256": "e0d32ad15ea6e56ce62a871cde2de298719bfd8a6386b01b46a88bc1cfc4b352"
   },
   {
+    "path": "tests/test_archive.gd",
+    "bytes": 9869,
+    "sha256": "1c07956a2ed8bd8a983be85d0193d26f3520dc0add989c5f3454b7fd24fd39b1"
+  },
+  {
+    "path": "tests/test_archive.gd.uid",
+    "bytes": 20,
+    "sha256": "ab2d2823c196d4b4d7087ece82b122d62ce44db183e8308c767ebc62d7d76956"
+  },
+  {
     "path": "tests/test_chess.gd",
     "bytes": 3073,
     "sha256": "f8e369d508f30c15d24061324718c6d37b804b440b6642810b6fc42b6d969cfa"
@@ -582,7 +612,7 @@
   {
     "path": "tests/test_home.gd",
     "bytes": 5269,
-    "sha256": "ae9086d43adc7902488f99137177dfd2762173841e08e21bd1bb309e083df489"
+    "sha256": "8b1987a32f18e2bc5db081807e765cf14009242745f47dec7eac4d7b13f38952"
   },
   {
     "path": "tests/test_home.gd.uid",
@@ -611,8 +641,8 @@
   },
   {
     "path": "tests/test_outcomes.gd",
-    "bytes": 6686,
-    "sha256": "b8ade3691691b69e7a63c0490d76b7f6c64978873121e4813d47cde2b4803ed8"
+    "bytes": 6692,
+    "sha256": "ef9fc185fdf72e27b4fe2f62c44c60ce4e4692b53f09aa7ce2fc72f14d7d99c4"
   },
   {
     "path": "tests/test_outcomes.gd.uid",

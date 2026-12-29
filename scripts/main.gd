@@ -8,6 +8,8 @@ const SAVE="user://royal_match_v1.json"
 const PREFS="user://royal_preferences.cfg"
 const HomeScreen=preload("res://scripts/home.gd")
 const Outcome=preload("res://scripts/match_outcome.gd")
+const Record=preload("res://scripts/match_record.gd")
+const Archive=preload("res://scripts/match_archive.gd")
 var game=Chess.new()
 var board_nodes:Dictionary={}
 var tile_nodes:Dictionary={}
@@ -42,6 +44,7 @@ var review_last:Button
 var review_camera:Button
 var reviewing:=false
 var review_position:RoyalPosition
+var review_record:Dictionary={}
 var review_moves:Array[String]=[]
 var review_notation:Array[String]=[]
 var review_ply:=0
@@ -136,6 +139,11 @@ var home:Control
 var new_match_dialog:ConfirmationDialog
 var at_home:=true
 var match_started:=false
+var match_id:=""
+var match_revision:=1
+var match_started_at:=""
+var match_mode:="unknown"
+var archive_error:=""
 var puzzle_from_home:=false
 var last_tick_ms:=-1
 var requested_ai:=true
@@ -454,8 +462,9 @@ func _refresh_player_cards(final_clocks:bool)->void:
 	for v in (review_position if reviewing else game).board:
 		if v>0:counts[0]+=1
 		elif v<0:counts[1]+=1
-	ivory_role.text="IVORY  ·  "+("You" if vs_ai else "Player 1")
-	bronze_role.text="BRONZE  ·  "+("Offline AI" if vs_ai else "Player 2")
+	var displayed_mode:String=review_record.mode if reviewing else "ai" if vs_ai else "local"
+	ivory_role.text="IVORY  ·  "+Record.role(displayed_mode,1)
+	bronze_role.text="BRONZE  ·  "+Record.role(displayed_mode,-1)
 	if puzzle_mode:
 		ivory_role.text="IVORY  ·  Practice";bronze_role.text="BRONZE  ·  Practice"
 	for side_ in [1,-1]:
@@ -611,7 +620,7 @@ func _open_match()->void:
 func _go_home()->void:
 	if at_home:return
 	if reviewing:
-		reviewing=false;review_position=null;review_moves.clear();review_notation.clear()
+		reviewing=false;review_position=null;review_record.clear();review_moves.clear();review_notation.clear()
 		_rebuild_pieces();_show_home();return
 	if puzzle_mode:
 		puzzle_from_home=true;_leave_puzzle();return
@@ -625,19 +634,32 @@ func _continue_match()->void:
 	if not match_outcome.is_empty():_open_review();return
 	_open_match();_maybe_ai()
 
+func _current_record()->Dictionary:
+	return Record.make(match_id,match_revision,match_started_at,match_mode,moves,times,time_limit,match_outcome)
+
+func _archive_finished()->void:
+	if not match_started or puzzle_mode or reviewing or match_outcome.is_empty() or OS.get_cmdline_user_args().has("--fresh") or OS.get_cmdline_user_args().has("--smoke"):return
+	var saved:=Archive.append(_current_record())
+	archive_error="" if saved.ok else str(saved.get("error","History not saved"))
+
 func _open_review()->void:
 	if not match_started or puzzle_mode or match_outcome.is_empty() or reviewing:return
-	# The live game, clocks, notation and save remain untouched. Clone the
-	# recorded undo stack too, so even First is a cheap deterministic seek.
-	if game.history.size()!=moves.size() or notation.size()!=moves.size():return
-	review_position=game.duplicate_position()
-	review_position.history.assign(game.history.duplicate(true))
-	review_moves.assign(moves);review_notation.assign(notation)
+	_open_review_record(_current_record())
+
+func _open_review_record(record:Dictionary)->bool:
+	# History opens from Home (live clocks are already paused), or from the
+	# completed result card. The active game's identity and save never change.
+	if puzzle_mode or reviewing or (not at_home and match_outcome.is_empty()):return false
+	var opened:=Record.open(record)
+	if opened.is_empty():return false
+	review_record=opened.record
+	review_position=opened.position
+	review_moves.assign(review_record.moves);review_notation.assign(opened.notation)
 	review_ply=review_moves.size();reviewing=true;revision+=1;last_tick_ms=-1
 	if OS.is_debug_build():print("ROYAL review opened ",review_ply)
 	at_home=false;home.hide();_selection(-1);pending_promotion.clear()
 	for panel in hud_panels:panel.visible=panel!=bottom_panel and panel!=settings_panel and panel!=promo_panel and panel!=result_panel
-	_seek_review(review_ply);_layout_portrait()
+	_seek_review(review_ply);_layout_portrait();return true
 
 func _seek_review(ply:int)->void:
 	if not reviewing:return
@@ -654,9 +676,9 @@ func _seek_review(ply:int)->void:
 
 func _refresh_review()->void:
 	match_eyebrow.text="MATCH REVIEW  ·  FINAL CLOCKS"
-	turn_label.text=game_result
+	turn_label.text=Outcome.label(review_record.outcome)
 	_refresh_player_cards(true)
-	review_title.text=game_result
+	review_title.text=turn_label.text
 	review_move.text="Starting position  •  0 / %d half-moves"%review_moves.size() if review_ply==0 else "%d. %s%s  •  %d / %d half-moves"%[(review_ply+1)/2,"" if review_ply%2==1 else "… ",review_notation[review_ply-1],review_ply,review_moves.size()]
 	review_first.disabled=review_ply==0;review_back.disabled=review_ply==0
 	review_next.disabled=review_ply==review_moves.size();review_last.disabled=review_next.disabled
@@ -839,7 +861,7 @@ func _promote(piece:int)->void:
 func _play_user_move(m:Dictionary)->void:
 	if puzzle_mode:_submit_puzzle(m)
 	else:_commit(m)
-func _commit(m:Dictionary,clear_redo:bool=true,auto_ai:bool=true)->bool:
+func _commit(m:Dictionary,clear_redo:bool=true,auto_ai:bool=true,persist:bool=true)->bool:
 	_settle_clock()
 	if reviewing or game_result!="" or at_home:return false
 	var old_side:int=game.side;var text_:String=game.uci(m);var san_text:String=game.san(m)
@@ -851,7 +873,8 @@ func _commit(m:Dictionary,clear_redo:bool=true,auto_ai:bool=true)->bool:
 	if clear_redo:redo_moves.clear();redo_clock.clear()
 	selected=-1;selected_moves=[];pending_promotion.clear();promo_panel.hide()
 	last_tick_ms=Time.get_ticks_msec()
-	_rebuild_pieces(m);_post_move();_save_game()
+	_rebuild_pieces(m);_post_move()
+	if persist:_save_game();_archive_finished()
 	if auto_ai:_maybe_ai()
 	return true
 func _set_match_outcome(result:Dictionary)->void:
@@ -891,13 +914,15 @@ func _refresh()->void:
 	_refresh_player_cards(false)
 	debug_label.text=(active_engine+(" · "+engine_error if engine_error!="" else "")+" · offline") if vs_ai else "Pass-and-play · both sides on this device"
 func _update_clocks()->void:
-	var wt:=_fmt_clock(times[0]);var bt:=_fmt_clock(times[1])
+	var displayed_times:Array=review_record.times if reviewing else times
+	var displayed_limit:int=review_record.limit if reviewing else time_limit
+	var wt:=_fmt_clock(displayed_times[0],displayed_limit);var bt:=_fmt_clock(displayed_times[1],displayed_limit)
 	if clock_white.text!=wt:clock_white.text=wt
 	if clock_black.text!=bt:clock_black.text=bt
 	clock_white.modulate=Color("#f0d19a") if game.side==1 else Color("#bbc3af")
 	clock_black.modulate=Color("#f0d19a") if game.side==-1 else Color("#bbc3af")
-func _fmt_clock(value:float)->String:
-	if time_limit==0:return "∞"
+func _fmt_clock(value:float,limit_:int=-1)->String:
+	if (time_limit if limit_<0 else limit_)==0:return "∞"
 	var sec:=maxi(0,ceili(value))
 	return "%02d:%02d"%[sec/60,sec%60]
 func _settle_clock(now_ms:int=Time.get_ticks_msec())->void:
@@ -912,7 +937,7 @@ func _settle_clock(now_ms:int=Time.get_ticks_msec())->void:
 	_update_clocks()
 	if times[idx]<=0:
 		_set_match_outcome(Outcome.clock_outcome(game,times,time_limit))
-		revision+=1;last_tick_ms=-1;_refresh();_save_game()
+		revision+=1;last_tick_ms=-1;_refresh();_save_game();_archive_finished()
 func _process(delta:float)->void:
 	if not is_instance_valid(clock_white) or is_instance_valid(loading_layer):return
 	_settle_clock()
@@ -985,6 +1010,7 @@ func _hint()->void:
 func _undo()->void:
 	if reviewing or at_home or thinking or moves.is_empty():return
 	_settle_clock()
+	if not match_outcome.is_empty():match_revision+=1
 	var count:=2 if vs_ai and moves.size()>=2 and game.side==1 else 1
 	for i in range(count):
 		if moves.is_empty():break
@@ -1003,17 +1029,21 @@ func _redo()->void:
 		for m in game.legal_moves():
 			if game.uci(m)==st:found=m;break
 		if found.is_empty():redo_moves.clear();break
-		if not _commit(found,false,false):
+		if not _commit(found,false,false,false):
 			redo_moves.push_front(st);break
 		if not redo_clock.is_empty():times=redo_clock.pop_front()
 		if match_outcome.is_empty():_set_match_outcome(Outcome.clock_outcome(game,times,time_limit))
 		if not match_outcome.is_empty():break
-	_refresh();_save_game();_maybe_ai()
+	_refresh();_save_game();_archive_finished();_maybe_ai()
 func _cycle_camera()->void:
 	camera_index=(camera_index+1)%3;_set_camera()
 func _toggle_mode()->void:
-	if reviewing or thinking:return
-	vs_ai=not vs_ai;_refresh();_save_game();_maybe_ai()
+	if reviewing or thinking or puzzle_mode or not match_outcome.is_empty():return
+	vs_ai=not vs_ai
+	if match_started:
+		if moves.is_empty():match_mode="ai" if vs_ai else "local"
+		elif match_mode!="unknown":match_mode="mixed"
+	_refresh();_save_game();_maybe_ai()
 func _preset(index:int)->void:
 	if reviewing:return
 	requested_ai=vs_ai;requested_limit=[600,180,1800,0][index];requested_increment=2 if index==1 else 0
@@ -1028,27 +1058,30 @@ func _new_match()->void:
 	if reviewing:return
 	if puzzle_mode:_leave_puzzle();return
 	match_started=true
+	match_id=Record.new_id();match_revision=1;match_started_at=Time.get_datetime_string_from_system(true);match_mode="ai" if vs_ai else "local"
 	game=Chess.new();moves.clear();notation.clear();clock_history.clear();redo_moves.clear();redo_clock.clear();status_hint="";times=[float(time_limit),float(time_limit)];_set_match_outcome({});selected=-1;selected_moves=[];pending_promotion.clear();promo_panel.hide()
 	revision+=1;_rebuild_pieces();_open_match();_save_game()
 func _claim_draw()->void:
+	if reviewing:return
 	_settle_clock()
-	if not at_home and not puzzle_mode and not thinking and game_result=="" and game.claimable():_set_match_outcome({"reason":"claimed_draw","winner":0});revision+=1;_refresh();_save_game()
+	if not at_home and not puzzle_mode and not thinking and game_result=="" and game.claimable():_set_match_outcome({"reason":"claimed_draw","winner":0});revision+=1;_refresh();_save_game();_archive_finished()
 func _save_game()->void:
 	if reviewing or not match_started or puzzle_mode or OS.get_cmdline_user_args().has("--fresh") or OS.get_cmdline_user_args().has("--smoke"):return
 	var temp:=SAVE+".tmp"
 	var f:=FileAccess.open(temp,FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"version":3,"started":true,"outcome":match_outcome,"moves":moves,"times":times,"clock_history":clock_history,"limit":time_limit,"increment":increment,"vs_ai":vs_ai,"difficulty":ai_depth,"result":game_result}))
+		f.store_string(JSON.stringify({"version":4,"started":true,"match_id":match_id,"match_revision":match_revision,"started_at":match_started_at,"match_mode":match_mode,"outcome":match_outcome,"moves":moves,"times":times,"clock_history":clock_history,"limit":time_limit,"increment":increment,"vs_ai":vs_ai,"difficulty":ai_depth,"result":game_result},"",true,true))
 		f.flush();f.close()
 		DirAccess.rename_absolute(ProjectSettings.globalize_path(temp),ProjectSettings.globalize_path(SAVE))
 func _load_game()->void:
 	if not FileAccess.file_exists(SAVE):return
 	var f:=FileAccess.open(SAVE,FileAccess.READ)
-	if not f or f.get_length()>50000:return
-	var obj=JSON.parse_string(f.get_as_text())
+	if not f or f.get_length()>128*1024:return
+	var raw:=f.get_as_text();f.close()
+	var obj=JSON.parse_string(raw)
 	if not obj is Dictionary or not obj.get("moves") is Array or obj["moves"].size()>1000:return
 	var version:Variant=obj.get("version")
-	if not (version is int or version is float) or (version!=1 and version!=2 and version!=3):return
+	if not (version is int or version is float) or (version!=1 and version!=2 and version!=3 and version!=4):return
 	var p=Chess.new();var log_:Array[String]=[];var san_log:Array[String]=[]
 	for st in obj["moves"]:
 		if not st is String or p.insufficient() or p.halfmove>=150 or p.repetition()>=5:return
@@ -1086,8 +1119,16 @@ func _load_game()->void:
 	time_limit=int(obj["limit"]);increment=2 if time_limit==180 else 0
 	var stored_mode:Variant=obj.get("vs_ai",true)
 	vs_ai=stored_mode if stored_mode is bool else true
+	match_id=str(obj.match_id) if version>=4 and Record.valid_id(obj.get("match_id")) else Record.legacy_id(raw)
+	match_revision=int(obj.match_revision) if version>=4 and Record.valid_revision(obj.get("match_revision")) else 1
+	match_started_at=str(obj.started_at) if version>=4 and Record.valid_date(obj.get("started_at")) else ""
+	var saved_mode:Variant=obj.get("match_mode","unknown")
+	match_mode=str(saved_mode) if version>=4 and saved_mode in Record.MODES else "unknown"
+	if (match_mode=="ai" and not vs_ai) or (match_mode=="local" and vs_ai):match_mode="unknown"
+	if version<4 and moves.is_empty() and stored_mode is bool:match_mode="ai" if vs_ai else "local"
 	preset_selector.select(0 if time_limit==600 else 1 if time_limit==180 else 2 if time_limit==1800 else 3)
 	_set_match_outcome(Outcome.restore(game,times,time_limit,obj,int(version)))
+	_archive_finished()
 func _load_puzzles()->void:
 	var f:=FileAccess.open("res://assets/puzzles.json",FileAccess.READ)
 	if f:
