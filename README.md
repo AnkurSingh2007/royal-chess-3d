@@ -1,7 +1,10 @@
-# Royal Chess 3D — public preview 0.4.0
+# Royal Chess 3D — preview 0.5.0
 Royal Chess 3D is a local-only Android chess project inspired by the supplied Indian Royal Court visual references. This is a playable engineering preview, not the final professional art or commercial release.
 
-## Main branch development (next preview)
+## What's new in 0.5.0
+- Board-first portrait HUD puts the Bronze opponent above and Ivory player below, with accurate identities, explicit turn/final-clock tags, capture counts, last-move rings and a larger checked-king marker. The former unlabeled heuristic EVAL bar is removed; Analysis still reports the actual selected engine and evaluation.
+- Result card distinguishes wins, draws and unavailable historic outcomes; Review, Rematch, Take back and Home are separate actions. Promotion shows the original piece icon and full name, colored for the moving side. Tactical symbols have different rim shapes as well as colors.
+- Light-only directional lighting removes the previous sky streak in the WebGL court view. Repeated static court meshes are grouped by matching geometry/material (319 original primitive nodes to 30 render nodes, while retaining every original geometry instance), and the reduced-motion preference snaps instead of tweening pieces and camera. This is a reduction in static render submissions, not a handset FPS measurement.
 - Versioned match outcomes now retain checkmate winners, time wins, time draws and claimed draws across reload, using stable Ivory/Bronze side IDs and validated board/clock state. Ambiguous historical clocks never invent a winner. The pinned v0.4.0 release branch remains unchanged.
 - Home's View last match now opens read-only replay on the final position, with First/Back/Next/Last, last-move markers, camera switching and final clocks. Replay does not run the AI, let users move pieces, or rewrite the match. Live casual takebacks remain separate. Full match archive is still planned.
 
@@ -48,6 +51,7 @@ godot --headless --path . --script res://tests/test_workflows.gd -- --fresh
 godot --headless --path . --script res://tests/test_input.gd -- --fresh
 godot --headless --path . --script res://tests/test_portrait.gd -- --fresh
 godot --headless --path . --script res://tests/test_symbols.gd -- --fresh
+godot --headless --path . --script res://tests/test_hud.gd -- --fresh
 # Use isolated user data for the save migration test.
 XDG_DATA_HOME="$(mktemp -d /tmp/royal-home-test-data.XXXXXX)" godot --headless --path . --script res://tests/test_home.gd -- --isolated-home-test
 XDG_DATA_HOME="$(mktemp -d /tmp/royal-outcome-test-data.XXXXXX)" godot --headless --path . --script res://tests/test_outcomes.gd -- --isolated-outcome-test

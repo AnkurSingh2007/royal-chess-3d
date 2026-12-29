@@ -13,10 +13,10 @@ by observed defects and measured improvements, not version numbers.
 | Handset release | Exact APK signer and package, offline engine handshake, cold launch, resume and force-stop, real cutout/gesture navigation, two-player/AI/puzzle flows |
 
 ## Every candidate
-- Test all rule, AI, puzzle, input, workflow, portrait, symbol, save-state, outcome and read-only replay suites, and add a targeted regression test for new behavior.
+- Test all rule, AI, puzzle, input, workflow, portrait, symbol, HUD, save-state, outcome and read-only replay suites, and add a targeted regression test for new behavior.
 - Verify wins and draws by replay/clock/claim, save migration, unknown historical outcomes, undo/redo and puzzle restoration before showing a result screen. Review must keep the exact saved bytes, live history, result and clocks intact across rewind, forward, Home and cold load.
 - Inspect an actual rendered portrait at 390×844 and 360×800; test a real touch path and regard desktop/WebGL software rendering as separate from Android.
-- Evaluate readability, layout, draw calls/frame timing, save safety and offline behavior. Fix critical defects and re-run the tests before calling it a release.
+- Evaluate readability, layout, draw calls/frame timing, save safety and offline behavior. Static court batching must preserve every geometry instance; measure actual handset performance independently. Fix critical defects and re-run the tests before calling it a release.
 - Android builds: preserve the Tactical package ID and signing certificate, increment version code, verify manifest/ABI/signature/CRC/alignment, and link exact source and unchanged Stockfish corresponding source.
 - Keep public releases free of supplied private artwork, debug keys, proprietary assets and secrets. No claim of device FPS or engine availability without handset evidence.
 

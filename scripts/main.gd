@@ -18,7 +18,20 @@ var ui:Control
 var hud_panels:Array[Control]=[]
 var hud_origins:Dictionary={}
 var bottom_panel:PanelContainer
-var eval_panel:PanelContainer
+var ivory_card:PanelContainer
+var bronze_card:PanelContainer
+var ivory_role:Label
+var bronze_role:Label
+var ivory_state:Label
+var bronze_state:Label
+var match_eyebrow:Label
+var result_panel:PanelContainer
+var result_heading:Label
+var result_detail:Label
+var result_review:Button
+var result_rematch:Button
+var result_takeback:Button
+var result_home:Button
 var review_panel:PanelContainer
 var review_title:Label
 var review_move:Label
@@ -45,15 +58,13 @@ var hint_button:Button
 var claim_button:Button
 var preset_selector:OptionButton
 var promo_panel:PanelContainer
+var promo_buttons:Dictionary={}
 var debug_label:Label
 var settings_panel:PanelContainer
 var credits_dialog:AcceptDialog
 var analysis_dialog:AcceptDialog
 var help_dialog:AcceptDialog
 var analysis_button:Button
-var material_label:Label
-var eval_fill:ColorRect
-var captured_label:Label
 var difficulty_selector:OptionButton
 var ai_depth:=2
 var stockfish_path:=""
@@ -96,6 +107,8 @@ var piece_symbol_textures:Dictionary={}
 const SYMBOL_NAMES=["","pawn","knight","bishop","rook","queen","king"]
 const SYMBOL_CLEARANCE:=0.15
 var imported_meshes:=0
+var court_objects_before:=0
+var court_objects_after:=0
 var sm_gold:StandardMaterial3D
 var sm_wood:StandardMaterial3D
 var sm_light:StandardMaterial3D
@@ -113,6 +126,8 @@ var shadow_mesh:QuadMesh
 var shadow_material:ShaderMaterial
 var quality_selector:OptionButton
 var graphics_quality:=1
+var reduced_motion:=false
+var motion_toggle:CheckButton
 var loading_layer:CanvasLayer
 var loading_status:Label
 var camera_initialized:=false
@@ -186,11 +201,11 @@ func _build_world()->void:
 	sm_dark=_mesh_mat("#233e37",0.1,0.4)
 	sm_green=_mesh_mat("#4e705a",0.08,0.56)
 	sm_stone=_mesh_mat("#907452",0.02,0.82)
-	sm_arch=_mesh_mat("#ba9363",0.01,0.76)
+	sm_arch=_mesh_mat("#c0a98c",0.01,0.76)
 	var env:=WorldEnvironment.new()
 	var e:=Environment.new()
 	var sky_material:=ProceduralSkyMaterial.new()
-	sky_material.sky_top_color=Color("#5680a2");sky_material.sky_horizon_color=Color("#f6c382")
+	sky_material.sky_top_color=Color("#406577");sky_material.sky_horizon_color=Color("#f6c382")
 	sky_material.ground_horizon_color=Color("#c39b70");sky_material.ground_bottom_color=Color("#5c4734");sky_material.sky_curve=0.18
 	var sky:=Sky.new();sky.sky_material=sky_material;sky.radiance_size=Sky.RADIANCE_SIZE_128;e.sky=sky
 	e.background_mode=Environment.BG_SKY
@@ -199,13 +214,13 @@ func _build_world()->void:
 	e.tonemap_mode=Environment.TONE_MAPPER_AGX;e.tonemap_exposure=0.95
 	env.environment=e;world_environment=e;add_child(env)
 	sun=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-39,-34,0);sun.light_color=Color("#ffe2b8");sun.light_energy=1.02;sun.shadow_enabled=true
-	sun.directional_shadow_max_distance=22;sun.directional_shadow_blend_splits=true;add_child(sun)
-	var fill:=DirectionalLight3D.new();fill.rotation_degrees=Vector3(-38,145,0);fill.light_color=Color("#afc9ea");fill.light_energy=0.17;add_child(fill)
+	sun.sky_mode=DirectionalLight3D.SKY_MODE_LIGHT_ONLY;sun.directional_shadow_max_distance=22;sun.directional_shadow_blend_splits=true;add_child(sun)
+	var fill:=DirectionalLight3D.new();fill.rotation_degrees=Vector3(-38,145,0);fill.light_color=Color("#afc9ea");fill.light_energy=0.23;fill.sky_mode=DirectionalLight3D.SKY_MODE_LIGHT_ONLY;add_child(fill)
 	_build_shadow_material()
 	# Raised board dais and sandstone royal courtyard.
 	Figures.box(self,Vector3(0,-0.78,0),Vector3(24,0.5,20),sm_stone)
-	var paving1:=_stone_mat("sandstone",0.80,0.20)
-	var paving2:=paving1.duplicate() as StandardMaterial3D;paving2.albedo_color=Color("#e5d8c9")
+	var paving1:=_stone_mat("sandstone",0.80,0.11);paving1.albedo_color=Color("#d3ccc0")
+	var paving2:=paving1.duplicate() as StandardMaterial3D;paving2.albedo_color=Color("#bdb5a9")
 	var paving_even:Array[Vector3]=[];var paving_odd:Array[Vector3]=[]
 	for x in range(-6,7):
 		for z in range(-4,5):
@@ -216,8 +231,8 @@ func _build_world()->void:
 	Figures.box(self,Vector3(0,-0.235,0),Vector3(9.05,0.22,9.05),sm_wood)
 	Figures.box(self,Vector3(0,-0.08,0),Vector3(8.7,0.13,8.7),sm_gold)
 	Figures.box(self,Vector3(0,-0.01,0),Vector3(8.5,0.1,8.5),sm_wood)
-	var tile_light:=_stone_mat("ivory",0.24)
-	var tile_dark:=_stone_mat("jade",0.22)
+	var tile_light:=_stone_mat("ivory",0.26,0.17)
+	var tile_dark:=_stone_mat("jade",0.24,0.17)
 	var white_tiles:Array[Vector3]=[];var green_tiles:Array[Vector3]=[]
 	for rank in range(8):
 		for file in range(8):
@@ -269,6 +284,7 @@ func _build_world()->void:
 		var x:float=(i-1.5)*2.25
 		Figures.box(self,Vector3(x,0.62,-6.22),Vector3(1.72,1.48,0.12),banner_green)
 		Figures.box(self,Vector3(x,1.31,-6.13),Vector3(1.77,0.065,0.17),sm_gold)
+	_batch_static_court()
 	piece_layer=Node3D.new();add_child(piece_layer)
 	marker_layer=Node3D.new();add_child(marker_layer)
 	camera=Camera3D.new();camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.keep_aspect=Camera3D.KEEP_WIDTH;camera.size=10.6
@@ -297,6 +313,35 @@ func _batch_boxes(positions:Array[Vector3],size_:Vector3,mat:Material)->void:
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=box;mm.instance_count=positions.size()
 	for idx in range(positions.size()):mm.set_instance_transform(idx,Transform3D(Basis.IDENTITY,positions[idx]))
 	var instance:=MultiMeshInstance3D.new();instance.multimesh=mm;add_child(instance)
+func _batch_static_court()->void:
+	# Batch repeated architectural primitives without changing the geometry,
+	# materials, per-instance transforms or playable piece nodes. The court
+	# is small and always visible, so grouping avoids CPU draw submission
+	# overhead rather than trading away useful spatial culling.
+	var groups:Dictionary={}
+	for child in get_children():
+		if child is not MeshInstance3D:continue
+		var mesh_:Mesh=child.mesh
+		var shape_key:=""
+		if mesh_ is BoxMesh:
+			shape_key="box/%.5f/%.5f/%.5f"%[mesh_.size.x,mesh_.size.y,mesh_.size.z]
+		elif mesh_ is CylinderMesh:
+			shape_key="cyl/%.5f/%.5f/%.5f/%d/%d"%[mesh_.top_radius,mesh_.bottom_radius,mesh_.height,mesh_.radial_segments,mesh_.rings]
+		else:continue
+		court_objects_before+=1
+		var key:=str(child.material_override.get_instance_id())+"/"+shape_key
+		if not groups.has(key):groups[key]=[]
+		groups[key].append(child)
+	for group in groups.values():
+		if group.size()<2:
+			court_objects_after+=1;continue
+		var first:MeshInstance3D=group[0]
+		var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=first.mesh;mm.instance_count=group.size()
+		for i in range(group.size()):mm.set_instance_transform(i,group[i].transform)
+		var batch:=MultiMeshInstance3D.new();batch.multimesh=mm;batch.material_override=first.material_override;batch.cast_shadow=first.cast_shadow;add_child(batch)
+		for node in group:node.free()
+		court_objects_after+=1
+
 func _find_mesh(node:Node)->MeshInstance3D:
 	if node is MeshInstance3D:return node
 	for child in node.get_children():
@@ -333,9 +378,9 @@ func _set_camera()->void:
 	var target:=Vector3(0,0.12,0)
 	var destination:Vector3=positions[camera_index]
 	var target_basis:=Basis.looking_at((target-destination).normalized(),Vector3.UP if camera_index!=1 else Vector3(0,0,-1))
-	var desired_size:float=(10.35 if camera_index==0 else 9.6)*maxf(1.0,get_viewport().get_visible_rect().size.x/720.0)
+	var desired_size:float=(10.1 if camera_index==0 else 9.6)*maxf(1.0,get_viewport().get_visible_rect().size.x/720.0)
 	if camera_tween and camera_tween.is_valid():camera_tween.kill()
-	if not camera_initialized or DisplayServer.get_name()=="headless":
+	if not camera_initialized or reduced_motion or DisplayServer.get_name()=="headless":
 		camera.position=destination;camera.basis=target_basis;camera.size=desired_size
 	else:
 		camera_tween=create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -353,13 +398,20 @@ func _load_preferences()->void:
 	if cfg.load(PREFS)!=OK:return
 	var value:Variant=cfg.get_value("graphics","quality",1)
 	if value is int:graphics_quality=clampi(value,0,2)
+	var motion:Variant=cfg.get_value("graphics","reduced_motion",false)
+	if motion is bool:reduced_motion=motion
 func _save_preferences()->void:
 	if OS.get_cmdline_user_args().has("--fresh") or OS.get_cmdline_user_args().has("--smoke"):return
-	var cfg:=ConfigFile.new();cfg.set_value("graphics","quality",graphics_quality)
+	var cfg:=ConfigFile.new();cfg.set_value("graphics","quality",graphics_quality);cfg.set_value("graphics","reduced_motion",reduced_motion)
 	# Replace only after a complete write.
 	if cfg.save(PREFS+".tmp")==OK:DirAccess.rename_absolute(ProjectSettings.globalize_path(PREFS+".tmp"),ProjectSettings.globalize_path(PREFS))
 func _quality_chosen(i:int)->void:
 	_apply_quality(i);_save_preferences()
+func _motion_chosen(enabled:bool)->void:
+	reduced_motion=enabled
+	if enabled:
+		_stop_motion();_set_camera()
+	_save_preferences()
 func _apply_quality(i:int)->void:
 	graphics_quality=i
 	get_viewport().msaa_3d=Viewport.MSAA_DISABLED if i==0 else Viewport.MSAA_2X
@@ -386,33 +438,54 @@ func _ui_panel(rect:Rect2,bg:Color=Color(0.055,0.10,0.08,0.94))->PanelContainer:
 	var p:=PanelContainer.new();p.position=rect.position;p.size=rect.size
 	p.add_theme_stylebox_override("panel",_panel_style(bg,Color("#b58b4c"),10));ui.add_child(p);hud_panels.append(p);hud_origins[p]=rect.position
 	return p
+func _build_player_card(card:PanelContainer,side_:int)->void:
+	var row:=HBoxContainer.new();row.add_theme_constant_override("separation",12);card.add_child(row)
+	var emblem:=TextureRect.new();emblem.texture=load("res://assets/symbols/%s_king.svg"%("ivory" if side_==1 else "bronze"))
+	emblem.custom_minimum_size=Vector2(55,55);emblem.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;emblem.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;row.add_child(emblem)
+	var info:=VBoxContainer.new();info.size_flags_horizontal=Control.SIZE_EXPAND_FILL;info.add_theme_constant_override("separation",0);row.add_child(info)
+	var role:=_label(info,"IVORY" if side_==1 else "BRONZE",22,Color("#f4e5c8"));role.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	var state:=_label(info,"Waiting",17,Color("#b8c7b6"));state.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	var clock:=_label(row,"10:00",38,Color("#f4e5c8"));clock.custom_minimum_size.x=145;clock.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	if side_==1:ivory_role=role;ivory_state=state;clock_white=clock
+	else:bronze_role=role;bronze_state=state;clock_black=clock
+
+func _refresh_player_cards(final_clocks:bool)->void:
+	var counts:=[0,0]
+	for v in (review_position if reviewing else game).board:
+		if v>0:counts[0]+=1
+		elif v<0:counts[1]+=1
+	ivory_role.text="IVORY  ·  "+("You" if vs_ai else "Player 1")
+	bronze_role.text="BRONZE  ·  "+("Offline AI" if vs_ai else "Player 2")
+	if puzzle_mode:
+		ivory_role.text="IVORY  ·  Practice";bronze_role.text="BRONZE  ·  Practice"
+	for side_ in [1,-1]:
+		var active:bool=not final_clocks and game_result=="" and game.side==side_
+		var state:Label=ivory_state if side_==1 else bronze_state
+		var card:PanelContainer=ivory_card if side_==1 else bronze_card
+		var captured:int=16-counts[1 if side_==1 else 0]
+		var phase:="SOLVED" if puzzle_mode and puzzle.solved else "FINAL CLOCK" if final_clocks or game_result!="" else "THINKING" if active and thinking and vs_ai and side_==-1 else "TO MOVE" if active else "WAITING"
+		state.text=phase+("  •  Captured %d"%captured if not puzzle_mode else "  •  %d solved"%solved_ids.size())
+		var style:=_panel_style(Color("#14392c") if active else Color("#0b201b"),Color("#e8bd70") if active else Color("#4a6150"),14)
+		style.border_width_left=4 if active else 1
+		card.add_theme_stylebox_override("panel",style)
+
 func _build_ui()->void:
 	var canvas:=CanvasLayer.new();add_child(canvas)
 	ui=Control.new();ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);ui.mouse_filter=Control.MOUSE_FILTER_IGNORE;canvas.add_child(ui)
-	# Portrait HUD: controls and clock cards stay outside the square board.
-	var center:=_ui_panel(Rect2(18,18,684,76),Color(0.17,0.12,0.075,0.95))
+	# Board-first portrait layout: Bronze above, Ivory below. No heuristic
+	# win bar; engine evaluation is available via the explicitly named Analysis.
+	var center:=_ui_panel(Rect2(18,18,684,76),Color("#0c211b"))
 	var cc:=VBoxContainer.new();cc.add_theme_constant_override("separation",0);center.add_child(cc)
-	var name_label:=_label(cc,"ROYAL CHESS 3D   ·   INDIAN COURT",17,Color("#f0d19a"));name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	turn_label=_label(cc,"Ivory to move",29);turn_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	var left:=_ui_panel(Rect2(18,106,335,111));var lc:=VBoxContainer.new();left.add_child(lc)
-	_label(lc,"IVORY   /   PLAYER",18,Color("#e5c489"));clock_white=_label(lc,"10:00",40)
-	var right:=_ui_panel(Rect2(367,106,335,111));var rc:=VBoxContainer.new();right.add_child(rc)
-	_label(rc,"BRONZE   /   OFFLINE",18,Color("#e5c489"));clock_black=_label(rc,"10:00",40)
-	var bar:=_ui_panel(Rect2(18,228,684,60));eval_panel=bar;var bc:=HBoxContainer.new();bar.add_child(bc)
-	
-	_label(bc,"EVAL",17,Color("#d9b66b"))
-	var rail:=Control.new();rail.custom_minimum_size=Vector2(505,30);rail.size_flags_horizontal=Control.SIZE_EXPAND_FILL;bc.add_child(rail)
-	var track:=ColorRect.new();track.color=Color("#202e26");track.position=Vector2(0,5);track.size=Vector2(505,20);rail.add_child(track)
-	eval_fill=ColorRect.new();eval_fill.color=Color("#ead4a6");eval_fill.position=Vector2(0,5);eval_fill.size=Vector2(252.5,20);rail.add_child(eval_fill)
-	material_label=_label(bc,"0.0",19);material_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	var bottom:=_ui_panel(Rect2(18,971,684,291));bottom_panel=bottom
-	var dock:=VBoxContainer.new();dock.add_theme_constant_override("separation",8);bottom.add_child(dock)
-	var info:=HBoxContainer.new();dock.add_child(info)
-	var status_box:=VBoxContainer.new();status_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL;info.add_child(status_box)
-	status_label=_label(status_box,"Playing",21,Color("#e7cd9b"));status_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	captured_label=_label(status_box,"Captured · —",16,Color("#b9c9ab"))
-	history_label=RichTextLabel.new();history_label.bbcode_enabled=false;history_label.fit_content=false;history_label.scroll_active=false;history_label.custom_minimum_size=Vector2(220,55)
-	history_label.add_theme_font_size_override("normal_font_size",17);info.add_child(history_label)
+	match_eyebrow=_label(cc,"ROYAL CHESS  ·  INDIAN COURT",17,Color("#c9ab78"));match_eyebrow.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	turn_label=_label(cc,"Ivory to move",28);turn_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;turn_label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	bronze_card=_ui_panel(Rect2(18,212,684,88));_build_player_card(bronze_card,-1)
+	ivory_card=_ui_panel(Rect2(18,938,684,88));_build_player_card(ivory_card,1)
+	var bottom:=_ui_panel(Rect2(18,1034,684,228),Color("#0c211b"));bottom_panel=bottom
+	var dock:=VBoxContainer.new();dock.add_theme_constant_override("separation",6);bottom.add_child(dock)
+	var info:=HBoxContainer.new();info.add_theme_constant_override("separation",8);dock.add_child(info)
+	status_label=_label(info,"Playing",19,Color("#e7cd9b"));status_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;status_label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	history_label=RichTextLabel.new();history_label.bbcode_enabled=false;history_label.fit_content=false;history_label.scroll_active=false;history_label.custom_minimum_size=Vector2(208,30)
+	history_label.add_theme_font_size_override("normal_font_size",19);info.add_child(history_label)
 	var actions:=GridContainer.new();actions.columns=4;actions.add_theme_constant_override("h_separation",9);actions.add_theme_constant_override("v_separation",8);dock.add_child(actions)
 	undo_button=_button(actions,"Undo",_undo);redo_button=_button(actions,"Redo",_redo)
 	hint_button=_button(actions,"Hint",_hint);analysis_button=_button(actions,"Analysis",_analysis);camera_button=_button(actions,"Court",_cycle_camera)
@@ -422,9 +495,9 @@ func _build_ui()->void:
 	_button(actions,"Home",_go_home)
 	for child in actions.get_children():child.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	# Read-only replay has its own dock, never the live move/undo controls.
-	review_panel=_ui_panel(Rect2(18,971,684,291))
-	var review_dock:=VBoxContainer.new();review_dock.add_theme_constant_override("separation",8);review_panel.add_child(review_dock)
-	review_title=_label(review_dock,"Final result",24,Color("#f0d19a"));review_title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	review_panel=_ui_panel(Rect2(18,1034,684,228),Color("#0c211b"))
+	var review_dock:=VBoxContainer.new();review_dock.add_theme_constant_override("separation",5);review_panel.add_child(review_dock)
+	review_title=_label(review_dock,"Final result",24,Color("#f0d19a"));review_title.hide()
 	review_move=_label(review_dock,"Starting position",20,Color("#bbd2bd"))
 	var navigation:=HBoxContainer.new();navigation.add_theme_constant_override("separation",8);review_dock.add_child(navigation)
 	review_first=_button(navigation,"First",_seek_review.bind(0))
@@ -437,6 +510,19 @@ func _build_ui()->void:
 	_button(review_actions,"Home",_go_home)
 	for child in review_actions.get_children():child.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	review_panel.hide()
+	# A purpose-built result card replaces the live controls, with explicit
+	# casual takeback as a separate action from immutable Review.
+	result_panel=_ui_panel(Rect2(18,1034,684,228),Color("#112b22"))
+	var rd:=VBoxContainer.new();rd.alignment=BoxContainer.ALIGNMENT_CENTER;rd.add_theme_constant_override("separation",7);result_panel.add_child(rd)
+	result_heading=_label(rd,"MATCH COMPLETE",23,Color("#f0d19a"));result_heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_heading.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	result_detail=_label(rd,"",20,Color("#d8e2cf"));result_detail.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_detail.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	var ra:=HBoxContainer.new();ra.add_theme_constant_override("separation",8);rd.add_child(ra)
+	result_review=_button(ra,"Review",_open_review);result_rematch=_button(ra,"Rematch",_request_same_mode)
+	result_takeback=_button(ra,"Take back",_undo);result_home=_button(ra,"Home",_go_home)
+	result_review.add_theme_stylebox_override("normal",_panel_style(Color("#d9b169"),Color("#f3d594"),10))
+	result_review.add_theme_color_override("font_color",Color("#251b0d"))
+	for child in ra.get_children():child.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	result_panel.hide()
 	settings_panel=_ui_panel(Rect2(40,305,640,680),Color(0.045,0.10,0.08,0.98))
 	var scroll:=ScrollContainer.new();scroll.custom_minimum_size=Vector2(0,590);scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;settings_panel.add_child(scroll)
 	var settings:=VBoxContainer.new();settings.size_flags_horizontal=Control.SIZE_EXPAND_FILL;settings.add_theme_constant_override("separation",7);scroll.add_child(settings)
@@ -460,6 +546,7 @@ func _build_ui()->void:
 	for quality in ["Battery saver","Balanced · 2x MSAA","High · extended shadows"]:quality_selector.add_item(quality)
 	quality_selector.select(graphics_quality);settings.add_child(quality_selector);quality_selector.item_selected.connect(_quality_chosen)
 	_apply_quality(graphics_quality)
+	motion_toggle=CheckButton.new();motion_toggle.text="Reduce motion";motion_toggle.button_pressed=reduced_motion;motion_toggle.custom_minimum_size.y=54;settings.add_child(motion_toggle);motion_toggle.toggled.connect(_motion_chosen)
 	_button(settings,"Controls / help",_show_help)
 	_button(settings,"Engine licenses",_show_credits)
 	_button(settings,"Close",_toggle_settings)
@@ -468,10 +555,11 @@ func _build_ui()->void:
 	credits_dialog=AcceptDialog.new();credits_dialog.title="Open source licenses";credits_dialog.dialog_text="Stockfish 19 by the Stockfish developers, GPLv3 or later. Standalone UCI engine. Corresponding source and build recipe are distributed with this preview.\nhttps://github.com/official-stockfish/Stockfish/tree/sf_19\nGodot Engine: MIT license.\n600 offline puzzles from Lichess open database, CC0 1.0 (database.lichess.org).\nLocal alpha-beta is a separate fallback.";ui.add_child(credits_dialog)
 	analysis_dialog=AcceptDialog.new();analysis_dialog.title="Position analysis";ui.add_child(analysis_dialog)
 	help_dialog=AcceptDialog.new();help_dialog.title="Controls & move suggestions";help_dialog.dialog_text="Touch or click a figurine, then a highlighted legal square.\nHint highlights the recommended move; Analysis shows the engine recommendation and evaluation.\nDesktop: H hint • A analysis • U undo • R redo • C camera • P puzzles • Esc close settings.\nIn puzzle mode, Hint highlights the validated solution. Tactical view: gold symbols identify Ivory, blue symbols identify Bronze.\nAll gameplay stays offline.";ui.add_child(help_dialog)
-	promo_panel=_ui_panel(Rect2(100,500,520,175));var pv:=VBoxContainer.new();promo_panel.add_child(pv);_label(pv,"Promote pawn",23)
+	promo_panel=_ui_panel(Rect2(36,500,648,175));var pv:=VBoxContainer.new();promo_panel.add_child(pv);_label(pv,"Promote pawn",23)
 	var pb:=HBoxContainer.new();pv.add_child(pb)
 	for p in [Chess.Q,Chess.R,Chess.B,Chess.N]:
-		var bn:=_button(pb,["","","N","B","R","Q"][p],_promote.bind(p));bn.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		var bn:=_button(pb,["","","Knight","Bishop","Rook","Queen"][p],_promote.bind(p));bn.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		promo_buttons[p]=bn;bn.icon=load("res://assets/symbols/ivory_%s.svg"%SYMBOL_NAMES[p]);bn.expand_icon=true;bn.add_theme_constant_override("icon_max_width",36);bn.add_theme_font_size_override("font_size",17)
 	promo_panel.hide()
 	home=HomeScreen.new();ui.add_child(home);ui.move_child(home,0)
 	home.play_ai.connect(_request_new_match.bind(true));home.play_local.connect(_request_new_match.bind(false))
@@ -499,10 +587,10 @@ func _layout_portrait()->void:
 	var extra:float=maxf(0,ui.size.y-1280.0)
 	for panel in hud_panels:
 		var origin:Vector2=hud_origins[panel]
-		panel.position=origin+Vector2(xoff,extra-insets.w if panel==bottom_panel or panel==review_panel else extra*0.5+(insets.y-insets.w)*0.5 if panel==promo_panel or panel==settings_panel else insets.y)
+		panel.position=origin+Vector2(xoff,extra-insets.w if panel==bottom_panel or panel==review_panel or panel==ivory_card or panel==result_panel else extra*0.5+(insets.y-insets.w)*0.5 if panel==promo_panel or panel==settings_panel else insets.y)
 	if is_instance_valid(home):home.set_safe_area(insets)
 	if is_instance_valid(camera):
-		var base_size:=10.35 if camera_index==0 else 9.6
+		var base_size:=10.1 if camera_index==0 else 9.6
 		camera.size=base_size*maxf(1.0,ui.size.x/720.0)
 func _refresh_home()->void:
 	if not is_instance_valid(home):return
@@ -518,7 +606,7 @@ func _show_home()->void:
 func _open_match()->void:
 	at_home=false;home.hide()
 	for panel in hud_panels:
-		panel.visible=panel!=settings_panel and panel!=promo_panel and panel!=review_panel
+		panel.visible=panel!=settings_panel and panel!=promo_panel and panel!=review_panel and panel!=result_panel
 	last_tick_ms=Time.get_ticks_msec();_layout_portrait();_refresh()
 func _go_home()->void:
 	if at_home:return
@@ -546,8 +634,9 @@ func _open_review()->void:
 	review_position.history.assign(game.history.duplicate(true))
 	review_moves.assign(moves);review_notation.assign(notation)
 	review_ply=review_moves.size();reviewing=true;revision+=1;last_tick_ms=-1
+	if OS.is_debug_build():print("ROYAL review opened ",review_ply)
 	at_home=false;home.hide();_selection(-1);pending_promotion.clear()
-	for panel in hud_panels:panel.visible=panel!=bottom_panel and panel!=eval_panel and panel!=settings_panel and panel!=promo_panel
+	for panel in hud_panels:panel.visible=panel!=bottom_panel and panel!=settings_panel and panel!=promo_panel and panel!=result_panel
 	_seek_review(review_ply);_layout_portrait()
 
 func _seek_review(ply:int)->void:
@@ -560,13 +649,13 @@ func _seek_review(ply:int)->void:
 		if not review_position.play_uci(review_moves[review_ply]):return
 		review_ply+=1
 	_rebuild_pieces()
-	if review_ply>0:
-		var move:=review_moves[review_ply-1]
-		for sq in [Chess.parse_square(move.substr(0,2)),Chess.parse_square(move.substr(2,2))]:_mark(sq,Color("#eac469"),true)
 	_refresh_review()
+	if OS.is_debug_build():print("ROYAL review ply ",review_ply)
 
 func _refresh_review()->void:
-	turn_label.text="MATCH REVIEW · FINAL CLOCKS"
+	match_eyebrow.text="MATCH REVIEW  ·  FINAL CLOCKS"
+	turn_label.text=game_result
+	_refresh_player_cards(true)
 	review_title.text=game_result
 	review_move.text="Starting position  •  0 / %d half-moves"%review_moves.size() if review_ply==0 else "%d. %s%s  •  %d / %d half-moves"%[(review_ply+1)/2,"" if review_ply%2==1 else "… ",review_notation[review_ply-1],review_ply,review_moves.size()]
 	review_first.disabled=review_ply==0;review_back.disabled=review_ply==0
@@ -654,21 +743,34 @@ func _rebuild_pieces(played:Dictionary={})->void:
 		elif n.get_meta("piece")!=p:
 			var figure:=n.get_node("Figure") as MeshInstance3D
 			figure.mesh=piece_meshes[p];n.set_meta("piece",p);_update_piece_symbol(n,p)
-	_clear_markers()
+	_clear_markers();_mark_position_context()
 func _animate_piece(node:Node3D,sq:int)->void:
-	if DisplayServer.get_name()=="headless":
+	if reduced_motion or DisplayServer.get_name()=="headless":
 		node.position=_square_world(sq);return
 	var tween:=create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	movement_tweens[sq]=tween
 	tween.tween_property(node,"position",_square_world(sq),0.24)
 func _clear_markers()->void:
 	for ch in marker_layer.get_children():ch.free()
-func _mark(sq:int,color:Color,ring:bool=false)->void:
+func _mark_position_context()->void:
+	# Non-color distinction: a paired amber ring marks the previous move; a
+	# larger red ring is reserved for a checked king. Legal dots stay green.
+	var log_:Array[String]=review_moves if reviewing else moves
+	var count:int=review_ply if reviewing else log_.size()
+	if count>0:
+		var last:=log_[count-1]
+		for sq in [Chess.parse_square(last.substr(0,2)),Chess.parse_square(last.substr(2,2))]:
+			if sq>=0:_mark(sq,Color("#bd9652"),true)
+	var position:RoyalPosition=review_position if reviewing else game
+	if position.in_check(position.side):
+		for sq in range(64):
+			if position.board[sq]==position.side*Chess.K:_mark(sq,Color("#e05b52"),true,1.16);break
+func _mark(sq:int,color:Color,ring:bool=false,scale_:float=1.0)->void:
 	var m:=Figures.mat(color,0.0,0.65);m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	var shape:=TorusMesh.new();shape.inner_radius=0.23 if ring else 0.09;shape.outer_radius=0.36 if ring else 0.19;shape.rings=16;shape.ring_segments=10
-	Figures.mesh(marker_layer,shape,m,_square_world(sq,0.158),Vector3(1,0.25,1))
+	Figures.mesh(marker_layer,shape,m,_square_world(sq,0.158),Vector3(scale_,0.25,scale_))
 func _selection(sq:int)->void:
-	_clear_markers();hint_squares.clear()
+	_clear_markers();_mark_position_context();hint_squares.clear()
 	selected=sq;selected_moves=[]
 	if sq<0:return
 	for m in game.legal_moves():
@@ -721,7 +823,9 @@ func _click_square(sq:int)->void:
 		for m in selected_moves:
 			if m["to"]==sq:choices.append(m)
 		if choices.size()>1:
-			pending_promotion={"from":selected,"to":sq};promo_panel.show();return
+			pending_promotion={"from":selected,"to":sq}
+			for p in promo_buttons:promo_buttons[p].icon=piece_symbol_textures[game.side*p]
+			promo_panel.show();return
 		if choices.size()==1:
 			_play_user_move(choices[0]);return
 	if Chess.sign_piece(game.board[sq])==game.side:_selection(sq)
@@ -759,7 +863,14 @@ func _post_move()->void:
 func _refresh()->void:
 	if reviewing:_refresh_review();return
 	if at_home:_refresh_home()
-	turn_label.text=("Ivory" if game.side==1 else "Bronze")+" to move" if game_result=="" else "Match ended"
+	match_eyebrow.text="ROYAL CHESS  ·  "+("VS AI" if vs_ai else "LOCAL PLAY")
+	if not at_home:
+		result_panel.visible=not puzzle_mode and not match_outcome.is_empty()
+		bottom_panel.visible=not result_panel.visible
+		if result_panel.visible:
+			result_heading.text="MATCH COMPLETE  ·  "+("IVORY VICTORY" if match_outcome.get("winner")==1 else "BRONZE VICTORY" if match_outcome.get("winner")==-1 else "DRAW" if match_outcome.get("reason")!="unknown_timeout" else "RESULT UNAVAILABLE")
+			result_detail.text=game_result;result_takeback.disabled=moves.is_empty() or thinking
+	turn_label.text=("Ivory" if game.side==1 else "Bronze")+(" in check" if game.in_check(game.side) else " to move") if game_result=="" else "Match ended"
 	status_label.text=game_result if game_result!="" else "Local AI thinking…" if thinking else status_hint if status_hint!="" else game.status()
 	mode_button.text="Mode · Vs local AI" if vs_ai else "Mode · Two players"
 	undo_button.disabled=moves.is_empty() or thinking
@@ -775,19 +886,9 @@ func _refresh()->void:
 	else:
 		mode_button.disabled=at_home;preset_selector.disabled=false;difficulty_selector.disabled=false;next_puzzle_button.hide();claim_button.show();puzzle_button.text="Offline puzzles"
 	_update_clocks()
-	var lines:=PackedStringArray()
-	for i in range(0,notation.size(),2):
-		lines.append("%d. %s %s"%[i/2+1,notation[i],notation[i+1] if i+1<notation.size() else ""])
-	history_label.text="Move log · —" if lines.is_empty() else "Move log · "+"    ".join(lines.slice(maxi(0,lines.size()-3)))
-	var estimate:float=LocalAI.evaluate(game)*game.side/100.0
-	material_label.text="%+.1f"%estimate
-	var fraction:float=clampf(1.0/(1.0+exp(-estimate*0.40)),0.025,0.975)
-	eval_fill.size.x=505.0*fraction
-	var counts:=[0,0]
-	for v in game.board:
-		if v>0:counts[0]+=1
-		elif v<0:counts[1]+=1
-	captured_label.text="Captured · Ivory %d  /  Bronze %d"%[16-counts[1],16-counts[0]] if not puzzle_mode else "Solved %d / %d"%[solved_ids.size(),puzzle_pack.size()]
+	# Compact last move, with full move-by-move SAN in Review.
+	history_label.text="Last · —" if notation.is_empty() else "Last · "+notation[-1]
+	_refresh_player_cards(false)
 	debug_label.text=(active_engine+(" · "+engine_error if engine_error!="" else "")+" · offline") if vs_ai else "Pass-and-play · both sides on this device"
 func _update_clocks()->void:
 	var wt:=_fmt_clock(times[0]);var bt:=_fmt_clock(times[1])

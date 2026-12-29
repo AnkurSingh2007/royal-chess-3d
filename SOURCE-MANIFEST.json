@@ -6,13 +6,13 @@
   },
   {
     "path": "QUALITY.md",
-    "bytes": 2419,
-    "sha256": "7f50d71aded390b83d26dfab083bba903190f06a5a9febf1b41609fcc01f2574"
+    "bytes": 2535,
+    "sha256": "b00dccf679aaffcd45ad3ac4808b00cc5ca9dfa745723fd91729722e506f15ba"
   },
   {
     "path": "README.md",
-    "bytes": 7719,
-    "sha256": "80cbe63058387f663522d6ca247b3b33f012830475cef59d82ff57f231456651"
+    "bytes": 8789,
+    "sha256": "4a6d8fe6b39d5ad1e9dff6f60205974efed817fcc27c645d55cc350f7d43d3cc"
   },
   {
     "path": "addons/royal_engine/plugin.cfg",
@@ -296,8 +296,8 @@
   },
   {
     "path": "assets/symbols/bronze_bishop.svg",
-    "bytes": 875,
-    "sha256": "28edfb3473370dec0ad403112050758a7917a3e4b41023271dafacda41655948"
+    "bytes": 949,
+    "sha256": "8b401a1eb7b935b715a7a9eca2adb742076342adf63e8f6371882f2d95098257"
   },
   {
     "path": "assets/symbols/bronze_bishop.svg.import",
@@ -306,8 +306,8 @@
   },
   {
     "path": "assets/symbols/bronze_king.svg",
-    "bytes": 816,
-    "sha256": "5d16c85a62fd56369937d5052da1d07b06d485c6f2d6126787460be3357b137e"
+    "bytes": 890,
+    "sha256": "d0797a07b4e44a374524729022770a644e372d077fa2765de7bed10437ebb81f"
   },
   {
     "path": "assets/symbols/bronze_king.svg.import",
@@ -316,8 +316,8 @@
   },
   {
     "path": "assets/symbols/bronze_knight.svg",
-    "bytes": 822,
-    "sha256": "92b511df2130ea86d4a1c89b5c662e1c1e375141238487c9e2e7d8615c40298f"
+    "bytes": 896,
+    "sha256": "44c9d4f38d37cac717a008d66fe43bd6fe8e6184c10988e091717f527e08f21f"
   },
   {
     "path": "assets/symbols/bronze_knight.svg.import",
@@ -326,8 +326,8 @@
   },
   {
     "path": "assets/symbols/bronze_pawn.svg",
-    "bytes": 778,
-    "sha256": "8394d8d4f331cc49beed3684f174866cf7c4b2fb67476df525039f2ce6cf36f9"
+    "bytes": 852,
+    "sha256": "2b253c0cbc60fc0d723cb94ebc0a400e0c16475981926856df8f286616d531b2"
   },
   {
     "path": "assets/symbols/bronze_pawn.svg.import",
@@ -336,8 +336,8 @@
   },
   {
     "path": "assets/symbols/bronze_queen.svg",
-    "bytes": 839,
-    "sha256": "c4048edd216f1e8ed3187892fbe2b8fabd1980c23fc936792984a54f0ab18c5d"
+    "bytes": 913,
+    "sha256": "8eef5074989ca4410722b8b21454e402e07ca3669487de832e60ec12bafa38b6"
   },
   {
     "path": "assets/symbols/bronze_queen.svg.import",
@@ -346,8 +346,8 @@
   },
   {
     "path": "assets/symbols/bronze_rook.svg",
-    "bytes": 758,
-    "sha256": "d5be74df54fd27ba9399d9d51c4b5e1285fb0b492a84c1ef313b319b441992c7"
+    "bytes": 832,
+    "sha256": "3383405d3bc3ad9648afdf54c178ccc63b526e7d46ca3fb1cc26302efc4b44d2"
   },
   {
     "path": "assets/symbols/bronze_rook.svg.import",
@@ -417,7 +417,7 @@
   {
     "path": "export_presets.cfg",
     "bytes": 3032,
-    "sha256": "5d39d8cdaaa29afc7bfa27ee448d0d8cc06e88c68dc9fac935efd1a7c03afc5f"
+    "sha256": "1c451e48ced4c3ef1e425732084d8431a1581b3ed84b4421f93998252e08e73f"
   },
   {
     "path": "main.tscn",
@@ -461,8 +461,8 @@
   },
   {
     "path": "scripts/main.gd",
-    "bytes": 59467,
-    "sha256": "8eba3dbb969f02bc42aab12149edcf3de7eb3730317172ee8d7fb072c0ac0f69"
+    "bytes": 66066,
+    "sha256": "de727af634a6443f5f1544bc6e8cea4c7fbed07d99344e2b85ca27642f7f5db3"
   },
   {
     "path": "scripts/main.gd.uid",
@@ -581,13 +581,23 @@
   },
   {
     "path": "tests/test_home.gd",
-    "bytes": 5181,
-    "sha256": "8a5ce65513e82d3127913ccc24cf423351f2aa3f03855e1d4c1080edde04c36b"
+    "bytes": 5269,
+    "sha256": "ae9086d43adc7902488f99137177dfd2762173841e08e21bd1bb309e083df489"
   },
   {
     "path": "tests/test_home.gd.uid",
     "bytes": 20,
     "sha256": "79e514a23e858357505e00cc066104f2a45389c0ba1a921ba2e574c6dc779ca7"
+  },
+  {
+    "path": "tests/test_hud.gd",
+    "bytes": 3353,
+    "sha256": "e7c8470001d20975b5c953d08d9eb52840693758cc5c3e227ce1b7b8364702d7"
+  },
+  {
+    "path": "tests/test_hud.gd.uid",
+    "bytes": 20,
+    "sha256": "72e64447c539978e066b5cd3b60558564214309536f2aa31729272e9c19d481c"
   },
   {
     "path": "tests/test_input.gd",
@@ -631,8 +641,8 @@
   },
   {
     "path": "tests/test_review.gd",
-    "bytes": 5236,
-    "sha256": "48ab59dd9bc62158805461d5659061bcfa8863be646b29e8a4a22d1ca6a28b52"
+    "bytes": 5238,
+    "sha256": "fcb363f0f9dff3cc89a8b8c4676e4f401ebf8b396020802ee03e18ce7fbb5939"
   },
   {
     "path": "tests/test_review.gd.uid",
@@ -671,8 +681,8 @@
   },
   {
     "path": "tests/web_portrait_qa.py",
-    "bytes": 3551,
-    "sha256": "60d3143e2b6f3f3c65a8486ab667010e064f562eca6574ccf6ebf58c7da78ec5"
+    "bytes": 4460,
+    "sha256": "ec98f652d63eb023dc762ab2569dfa48e4b955b5096f2dd733e8bdc3d68bc232"
   },
   {
     "path": "tests/web_qa.py",

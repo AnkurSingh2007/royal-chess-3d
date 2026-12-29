@@ -24,7 +24,7 @@ func run()->void:
 	var clock_history:Array=main.clock_history.duplicate(true)
 	main.home.resume_button.pressed.emit()
 	assert(main.reviewing and not main.at_home and main.review_position.fen()==fen and main.review_ply==9)
-	assert(main.review_panel.visible and not main.bottom_panel.visible and not main.eval_panel.visible)
+	assert(main.review_panel.visible and not main.bottom_panel.visible and not main.result_panel.visible)
 	assert(main.review_next.disabled and not main.review_back.disabled)
 	assert(main.review_panel.get_global_rect().end.y<=main.ui.size.y+1)
 	main.review_back.pressed.emit()

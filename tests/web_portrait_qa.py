@@ -51,26 +51,46 @@ try:
         def shot(name):
             page.screenshot(path=str(out / f"{name}.png"), timeout=120000)
         shot("home-390")
-        # Choose pass-and-play on the visible Home card, tap Tactical, then e2-e4.
+        # Actual touch path: start pass-and-play, switch to overhead, play
+        # Fool's Mate, open the explicit result Review and rewind. Then resize
+        # the same running scene to a narrower phone and inspect replay.
         page.touchscreen.tap(290, 752)
-        page.wait_for_timeout(2500)
+        page.wait_for_timeout(1500)
         shot("court-390")
-        page.touchscreen.tap(60, 790)
+        page.touchscreen.tap(60, 811)
         page.wait_for_timeout(1500)
         shot("tactical-390")
-        page.touchscreen.tap(round(195 + 0.5*390/9.6), round(422 + 2.5*390/9.6))
-        page.wait_for_timeout(650)
-        page.touchscreen.tap(round(195 + 0.5*390/9.6), round(422 + 0.5*390/9.6))
-        page.wait_for_timeout(2500)
-        shot("move-390")
-        page.touchscreen.tap(333, 790)
-        page.wait_for_timeout(1500)
-        shot("resume-390")
-        page.set_viewport_size({"width":360,"height":800})
+        def tap_square(square):
+            file = ord(square[0]) - ord("a")
+            rank = int(square[1])
+            page.touchscreen.tap(round(195 + (file - 3.5)*390/9.6),
+                                 round(422 + (4.5-rank)*390/9.6))
+            page.wait_for_timeout(500)
+        for move in ["f2f3", "e7e5", "g2g4", "d8h4"]:
+            tap_square(move[:2])
+            tap_square(move[2:])
+            page.wait_for_timeout(900)
+            for _ in range(30):
+                if "ROYAL played " + move in logs:
+                    break
+                page.wait_for_timeout(350)
+            assert "ROYAL played " + move in logs, logs
+        shot("result-390")
+        # The results row sits inside the bottom dock centered vertically.
+        page.touchscreen.tap(62, 799)
         page.wait_for_timeout(1800)
-        shot("resume-360")
+        shot("review-final-390")
+        assert "ROYAL review opened 4" in logs, logs
+        page.touchscreen.tap(62, 754)  # First
+        page.wait_for_timeout(1300)
+        assert "ROYAL review ply 0" in logs, logs
+        page.set_viewport_size({"width":360,"height":800})
+        page.wait_for_timeout(1500)
+        shot("review-first-360")
+        page.touchscreen.tap(307, 759)  # Home in review's second row
+        page.wait_for_timeout(1500)
+        shot("home-result-360")
         assert not any("SCRIPT ERROR" in x or "PAGE ERROR" in x or "Shader compilation failed" in x for x in logs), logs
-        assert any("ROYAL played e2e4" in x for x in logs), logs
         assert page.evaluate("crossOriginIsolated")
         browser.close()
 finally:
