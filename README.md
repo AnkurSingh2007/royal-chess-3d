@@ -1,5 +1,10 @@
-# Royal Chess 3D — public preview 0.3.1
+# Royal Chess 3D — public preview 0.3.2
 Royal Chess 3D is a local-only Android chess project inspired by the supplied Indian Royal Court visual references. This is a playable engineering preview, not the final professional art or commercial release.
+
+## What's new in 0.3.2
+- In Tactical (top) view, every figure carries a glowing camera-facing chess silhouette above its own head. Ivory uses warm gold, Bronze uses cool blue; the six distinct silhouettes are visible on either color of square.
+- Symbols move with the piece, match promotions, and disappear with captures. They're hidden in Court and South views to keep the 3D scene clean. The glow is baked into small textures, with no extra lights or bloom.
+- This is a separately signed preview APK with a distinct package ID (`com.royalstudios.royalchess3d.tacticalpreview`). It installs alongside the original 0.3.1 package rather than replacing it or overwriting its saved matches.
 
 ## What's new in 0.3.1
 - Locked mobile portrait orientation with a responsive top clock/evaluation HUD, large two-row action dock and scrollable settings on tall screens.
@@ -9,7 +14,7 @@ Royal Chess 3D is a local-only Android chess project inspired by the supplied In
 
 ## Play
 - On Android (ARM64, recommended API 26+), install the public signed debug preview APK; no network, account, or server is needed.
-- Tap a piece and highlighted legal square. Undo/redo, Hint, Analysis, View, Draw, Settings. In Settings choose two-player or local AI, time control, and offline puzzles.
+- Tap a piece and highlighted legal square. Undo/redo, Hint, Analysis, Court/Tactical/South camera button, Draw, Settings. In Settings choose two-player or local AI, time control, and offline puzzles.
 - Desktop: H hint, A analysis, U undo, R redo, C camera, P puzzle mode, Escape close panels.
 - The APK bundles a separately compiled Stockfish 19 ARM64 engine, but actual Android launch and execution require physical-device verification. On unsuccessful handshake the app explicitly labels the local alpha-beta AI fallback. No claim of measured Elo or native Android runtime success.
 
@@ -30,6 +35,8 @@ godot --headless --path . --script res://tests/test_ai.gd
 godot --headless --path . --script res://tests/test_puzzles.gd
 godot --headless --path . --script res://tests/test_workflows.gd -- --fresh
 godot --headless --path . --script res://tests/test_input.gd -- --fresh
+godot --headless --path . --script res://tests/test_portrait.gd -- --fresh
+godot --headless --path . --script res://tests/test_symbols.gd -- --fresh
 godot --headless --path . -- --smoke
 godot --headless --path . --script res://tests/test_stockfish.gd -- /absolute/path/to/verified/stockfish19
 ```

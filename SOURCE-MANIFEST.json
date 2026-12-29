@@ -6,8 +6,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 4636,
-    "sha256": "9ffe43fca2556f54e558b99263c4104d917f26cae3c3c1d035134a7b1ccf8ca0"
+    "bytes": 5504,
+    "sha256": "6a3f6a8622a551f645afa17eb83c9be4f64ba65bf5d603b9c7a063243b7c79bf"
   },
   {
     "path": "addons/royal_engine/plugin.cfg",
@@ -290,9 +290,129 @@
     "sha256": "5f1f80972f5987c4563df8a924d1b3b19f6e17eccc9e5718504d51c9ded50927"
   },
   {
+    "path": "assets/symbols/bronze_bishop.svg",
+    "bytes": 875,
+    "sha256": "28edfb3473370dec0ad403112050758a7917a3e4b41023271dafacda41655948"
+  },
+  {
+    "path": "assets/symbols/bronze_bishop.svg.import",
+    "bytes": 1159,
+    "sha256": "4f5aed2e0ae6921a47c6915fc1e83264d6d6ee90ddfab137022579750bbe1bde"
+  },
+  {
+    "path": "assets/symbols/bronze_king.svg",
+    "bytes": 816,
+    "sha256": "5d16c85a62fd56369937d5052da1d07b06d485c6f2d6126787460be3357b137e"
+  },
+  {
+    "path": "assets/symbols/bronze_king.svg.import",
+    "bytes": 1154,
+    "sha256": "a4d87e40b5c5a2eabbfb6ca9ce02cc29fdd82e50dd45ce30a3912037d4f2ef98"
+  },
+  {
+    "path": "assets/symbols/bronze_knight.svg",
+    "bytes": 822,
+    "sha256": "92b511df2130ea86d4a1c89b5c662e1c1e375141238487c9e2e7d8615c40298f"
+  },
+  {
+    "path": "assets/symbols/bronze_knight.svg.import",
+    "bytes": 1160,
+    "sha256": "7e670120dae92d3f3dca8f309bf89469468787ae7d820a01861db16887f8e9a4"
+  },
+  {
+    "path": "assets/symbols/bronze_pawn.svg",
+    "bytes": 778,
+    "sha256": "8394d8d4f331cc49beed3684f174866cf7c4b2fb67476df525039f2ce6cf36f9"
+  },
+  {
+    "path": "assets/symbols/bronze_pawn.svg.import",
+    "bytes": 1154,
+    "sha256": "7917303e6ba9c9b4fd16eb9b13353a1df9cc873df9b7f782ac1e2acdd715ff59"
+  },
+  {
+    "path": "assets/symbols/bronze_queen.svg",
+    "bytes": 839,
+    "sha256": "c4048edd216f1e8ed3187892fbe2b8fabd1980c23fc936792984a54f0ab18c5d"
+  },
+  {
+    "path": "assets/symbols/bronze_queen.svg.import",
+    "bytes": 1157,
+    "sha256": "d256021505cf2273237e5c4b5db1e5caddf6bd8be5ce22cb53c4438c3bee9928"
+  },
+  {
+    "path": "assets/symbols/bronze_rook.svg",
+    "bytes": 758,
+    "sha256": "d5be74df54fd27ba9399d9d51c4b5e1285fb0b492a84c1ef313b319b441992c7"
+  },
+  {
+    "path": "assets/symbols/bronze_rook.svg.import",
+    "bytes": 1154,
+    "sha256": "cb9d563da6817230b77c7d4eebcc074cb049ed1d2c5bb3ee1af08f461b485ec7"
+  },
+  {
+    "path": "assets/symbols/ivory_bishop.svg",
+    "bytes": 875,
+    "sha256": "925da760c4ee4df93b9a90e76dfab30217e77d1e242c0f5de337fb8d1ed4f8fb"
+  },
+  {
+    "path": "assets/symbols/ivory_bishop.svg.import",
+    "bytes": 1157,
+    "sha256": "08e0b58c3d2ee23642451bd47391beae12c77a2dae915650a2f752678692c455"
+  },
+  {
+    "path": "assets/symbols/ivory_king.svg",
+    "bytes": 816,
+    "sha256": "1af5e1e9af4210021c7b9072f80029e9a7d005209290b2b68fccccbc02559e5b"
+  },
+  {
+    "path": "assets/symbols/ivory_king.svg.import",
+    "bytes": 1150,
+    "sha256": "565c970ce1ba9a75480790a7d8bf791cf54f247f0d36b457c335a73485136854"
+  },
+  {
+    "path": "assets/symbols/ivory_knight.svg",
+    "bytes": 822,
+    "sha256": "1a50483d75718857d9bd7bb085d461dfbed97e324b37d2f521bcb3c0fd4af2a1"
+  },
+  {
+    "path": "assets/symbols/ivory_knight.svg.import",
+    "bytes": 1156,
+    "sha256": "f90d9e9f4a9e64d592943daac9852ee3adfc55456f377fc57d529a6b17951aa5"
+  },
+  {
+    "path": "assets/symbols/ivory_pawn.svg",
+    "bytes": 778,
+    "sha256": "5ae82c0211e3feb6ab243ec7159b3e38a6dfcafaf24b714a6212020cac42e2f2"
+  },
+  {
+    "path": "assets/symbols/ivory_pawn.svg.import",
+    "bytes": 1151,
+    "sha256": "bb5a52a840808dddf2abb690c75cf031ea163efd8d5242b429de63548924221d"
+  },
+  {
+    "path": "assets/symbols/ivory_queen.svg",
+    "bytes": 839,
+    "sha256": "eb7731f296e42ee1937899f3a938fd5e2358b5dfd6bd0240096e2d119046423c"
+  },
+  {
+    "path": "assets/symbols/ivory_queen.svg.import",
+    "bytes": 1153,
+    "sha256": "ac270cfe360e44fb13cac8915cf8080a441af6fd81d9966ee105be187df0b645"
+  },
+  {
+    "path": "assets/symbols/ivory_rook.svg",
+    "bytes": 758,
+    "sha256": "d558ae9aef6bfa788f4cb11660e3cf453d64751e07a9c35ca66caec9e96a259d"
+  },
+  {
+    "path": "assets/symbols/ivory_rook.svg.import",
+    "bytes": 1151,
+    "sha256": "cbe6ebeafbea5ffb76fb698aee4c6fe224c7fef07d03675c918a7823948ce442"
+  },
+  {
     "path": "export_presets.cfg",
-    "bytes": 3023,
-    "sha256": "6bcdd8be872b45c10b3ff85b71df4fcc25e742318fc7ebee7c02d3e069494fa3"
+    "bytes": 3032,
+    "sha256": "ea5820a5791156ea55eef853faf2b4ca02703fa9ff8588613e0fc9301c9c3dbb"
   },
   {
     "path": "main.tscn",
@@ -326,8 +446,8 @@
   },
   {
     "path": "scripts/main.gd",
-    "bytes": 46492,
-    "sha256": "d42f0ced29681f66dae9327429e7a89c52afb15e5fc5d900c9dc83cd8b4c6744"
+    "bytes": 47863,
+    "sha256": "44dceda2c3cf91646afe5ccd2eeade2a21675b98c34c6a98f80fc625a252ee61"
   },
   {
     "path": "scripts/main.gd.uid",
@@ -473,6 +593,16 @@
     "path": "tests/test_stockfish.gd.uid",
     "bytes": 20,
     "sha256": "ed87dd38d07e6996d98ecf0ebacbf9360bb1b73639bd34b0408fcbd945089c71"
+  },
+  {
+    "path": "tests/test_symbols.gd",
+    "bytes": 3340,
+    "sha256": "b617a1e55f715bd3286356cc0e3b935dada275b35056b445e105e1c77e5f6c2e"
+  },
+  {
+    "path": "tests/test_symbols.gd.uid",
+    "bytes": 20,
+    "sha256": "f5b22c0aa6c89b29d73fa5ea6cdb61d064fd2f3b453a5f9e533a62bc1065e73d"
   },
   {
     "path": "tests/test_workflows.gd",

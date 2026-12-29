@@ -74,6 +74,9 @@ var revision:=0
 var search_revision:=0
 var dirty_time:=0.0
 var piece_meshes:Dictionary={}
+var piece_symbol_textures:Dictionary={}
+const SYMBOL_NAMES=["","pawn","knight","bishop","rook","queen","king"]
+const SYMBOL_CLEARANCE:=0.15
 var imported_meshes:=0
 var sm_gold:StandardMaterial3D
 var sm_wood:StandardMaterial3D
@@ -244,7 +247,10 @@ func _build_world()->void:
 	add_child(camera);_set_camera()
 	for p in range(-6,7):
 		if p==0:continue
-		var path:="res://assets/figures/indian/%s_%s.glb"%["ivory" if p>0 else "bronze",["","pawn","knight","bishop","rook","queen","king"][absi(p)]]
+		var side_name:="ivory" if p>0 else "bronze"
+		var figure_name:String=SYMBOL_NAMES[absi(p)]
+		piece_symbol_textures[p]=load("res://assets/symbols/%s_%s.svg"%[side_name,figure_name]) as Texture2D
+		var path:="res://assets/figures/indian/%s_%s.glb"%[side_name,figure_name]
 		if ResourceLoader.exists(path):
 			var scene:=load(path) as PackedScene
 			if scene:
@@ -311,6 +317,7 @@ func _set_camera()->void:
 	camera_initialized=true
 	camera.make_current()
 	if camera_button:camera_button.text=["Court","Tactical","South"][camera_index]
+	_sync_piece_symbols()
 func _apply_quality(i:int)->void:
 	graphics_quality=i
 	get_viewport().msaa_3d=Viewport.MSAA_DISABLED if i==0 else Viewport.MSAA_2X
@@ -401,7 +408,7 @@ func _build_ui()->void:
 	settings_panel.hide()
 	credits_dialog=AcceptDialog.new();credits_dialog.title="Open source licenses";credits_dialog.dialog_text="Stockfish 19 by the Stockfish developers, GPLv3 or later. Standalone UCI engine. Corresponding source and build recipe are distributed with this private preview.\nhttps://github.com/official-stockfish/Stockfish/tree/sf_19\nGodot Engine: MIT license.\n600 offline puzzles from Lichess open database, CC0 1.0 (database.lichess.org).\nLocal alpha-beta is a separate fallback.";ui.add_child(credits_dialog)
 	analysis_dialog=AcceptDialog.new();analysis_dialog.title="Position analysis";ui.add_child(analysis_dialog)
-	help_dialog=AcceptDialog.new();help_dialog.title="Controls & move suggestions";help_dialog.dialog_text="Touch or click a figurine, then a highlighted legal square.\nHint highlights the recommended move; Analysis shows the engine recommendation and evaluation.\nDesktop: H hint • A analysis • U undo • R redo • C camera • P puzzles • Esc close settings.\nIn puzzle mode, Hint highlights the validated solution. All gameplay stays offline.";ui.add_child(help_dialog)
+	help_dialog=AcceptDialog.new();help_dialog.title="Controls & move suggestions";help_dialog.dialog_text="Touch or click a figurine, then a highlighted legal square.\nHint highlights the recommended move; Analysis shows the engine recommendation and evaluation.\nDesktop: H hint • A analysis • U undo • R redo • C camera • P puzzles • Esc close settings.\nIn puzzle mode, Hint highlights the validated solution. Tactical view: gold symbols identify Ivory, blue symbols identify Bronze.\nAll gameplay stays offline.";ui.add_child(help_dialog)
 	promo_panel=_ui_panel(Rect2(100,500,520,175));var pv:=VBoxContainer.new();promo_panel.add_child(pv);_label(pv,"Promote pawn",23)
 	var pb:=HBoxContainer.new();pv.add_child(pb)
 	for p in [Chess.Q,Chess.R,Chess.B,Chess.N]:
@@ -430,7 +437,24 @@ func _new_piece(sq:int,p:int)->Node3D:
 	var shadow:=MeshInstance3D.new();shadow.mesh=shadow_mesh;shadow.material_override=shadow_material
 	shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;shadow.rotation_degrees.x=-90.0;shadow.position.y=0.005;n.add_child(shadow)
 	var display:=MeshInstance3D.new();display.name="Figure";display.mesh=piece_meshes[p];n.add_child(display);n.set_meta("piece",p)
+	var symbol:=Sprite3D.new();symbol.name="PieceSymbol"
+	symbol.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	symbol.shaded=false;symbol.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# One pre-baked glow texture per piece, no particles, dynamic lights or bloom.
+	symbol.pixel_size=0.0059;symbol.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	n.add_child(symbol);_update_piece_symbol(n,p)
 	return n
+func _update_piece_symbol(node:Node3D,p:int)->void:
+	var symbol:=node.get_node("PieceSymbol") as Sprite3D
+	var figure:=node.get_node("Figure") as MeshInstance3D
+	symbol.texture=piece_symbol_textures[p]
+	# Anchor above the actual top of this character, including crowns and elephants.
+	var bounds:=figure.mesh.get_aabb()
+	symbol.position=Vector3(0,bounds.end.y+SYMBOL_CLEARANCE,0)
+	symbol.visible=camera_index==1
+func _sync_piece_symbols()->void:
+	for node in board_nodes.values():
+		if is_instance_valid(node):node.get_node("PieceSymbol").visible=camera_index==1
 func _stop_motion()->void:
 	for tw in movement_tweens.values():
 		if tw and tw.is_valid():tw.kill()
@@ -468,7 +492,7 @@ func _rebuild_pieces(played:Dictionary={})->void:
 			board_nodes[sq]=_new_piece(sq,p)
 		elif n.get_meta("piece")!=p:
 			var figure:=n.get_node("Figure") as MeshInstance3D
-			figure.mesh=piece_meshes[p];n.set_meta("piece",p)
+			figure.mesh=piece_meshes[p];n.set_meta("piece",p);_update_piece_symbol(n,p)
 	_clear_markers()
 func _animate_piece(node:Node3D,sq:int)->void:
 	if DisplayServer.get_name()=="headless":
