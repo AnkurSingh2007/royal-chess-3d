@@ -66,7 +66,6 @@ var promo_panel:PanelContainer
 var promo_buttons:Dictionary={}
 var debug_label:Label
 var settings_panel:PanelContainer
-var credits_dialog:AcceptDialog
 var analysis_dialog:AcceptDialog
 var help_dialog:AcceptDialog
 var analysis_button:Button
@@ -161,6 +160,11 @@ var privacy_dialog:ColorRect
 var privacy_body:PanelContainer
 var privacy_scroll:ScrollContainer
 var privacy_text:Label
+var trust_kicker:Label
+var trust_heading:Label
+var trust_intro:Label
+var license_selector:OptionButton
+var privacy_notice:=""
 var privacy_close:Button
 var pgn_dialog:ColorRect
 var pgn_body:PanelContainer
@@ -617,7 +621,7 @@ func _build_ui()->void:
 	for child in ra.get_children():child.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	result_panel.hide()
 	settings_panel=_ui_panel(Rect2(40,305,640,680),Color(0.045,0.10,0.08,0.98))
-	var scroll:=ScrollContainer.new();scroll.custom_minimum_size=Vector2(0,590);scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;settings_panel.add_child(scroll)
+	var scroll:=ScrollContainer.new();scroll.custom_minimum_size=Vector2(0,590);scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;scroll.follow_focus=true;settings_panel.add_child(scroll)
 	var settings:=VBoxContainer.new();settings.size_flags_horizontal=Control.SIZE_EXPAND_FILL;settings.add_theme_constant_override("separation",7);scroll.add_child(settings)
 	_label(settings,"MATCH SETTINGS",19,Color("#e7c98c"))
 	mode_button=_button(settings,"Mode · Vs local AI",_toggle_mode)
@@ -646,7 +650,6 @@ func _build_ui()->void:
 	_button(settings,"Close",_toggle_settings)
 	debug_label=_label(settings,"Local alpha-beta · offline",11,Color("#a0b398"));debug_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	settings_panel.hide()
-	credits_dialog=AcceptDialog.new();credits_dialog.title="Open source licenses";credits_dialog.dialog_text="Stockfish 19 by the Stockfish developers, GPLv3 or later. Standalone UCI engine. Corresponding source and build recipe are distributed with this preview.\nhttps://github.com/official-stockfish/Stockfish/tree/sf_19\nGodot Engine: MIT license.\n600 offline puzzles from Lichess open database, CC0 1.0 (database.lichess.org).\nLocal alpha-beta is a separate fallback.";ui.add_child(credits_dialog)
 	analysis_dialog=AcceptDialog.new();analysis_dialog.title="Position analysis";ui.add_child(analysis_dialog)
 	help_dialog=AcceptDialog.new();help_dialog.title="Controls & move suggestions";help_dialog.dialog_text="Touch or click a figurine, then a highlighted legal square.\nHint highlights the recommended move; Analysis shows the engine recommendation and evaluation.\nDesktop: H hint • A analysis • U undo • R redo • C camera • P puzzles • Esc close settings.\nIn puzzle mode, Hint highlights the validated solution. Tactical view: gold symbols identify Ivory, blue symbols identify Bronze.\nAll gameplay stays offline.";ui.add_child(help_dialog)
 	promo_panel=_ui_panel(Rect2(36,500,648,175));var pv:=VBoxContainer.new();promo_panel.add_child(pv);_label(pv,"Promote pawn",23)
@@ -698,13 +701,16 @@ func _build_privacy_ui()->void:
 	privacy_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	privacy_body=PanelContainer.new();privacy_body.add_theme_stylebox_override("panel",_panel_style(Color("#10291f"),Color("#c9a66b"),20));privacy_dialog.add_child(privacy_body)
 	var body:=VBoxContainer.new();body.add_theme_constant_override("separation",12);privacy_body.add_child(body)
-	_label(body,"ROYAL CHESS  ·  TRUST & SAFETY",18,Color("#c9ab78"))
-	_label(body,"Privacy & local data",31)
-	var intro:=_label(body,"Read offline. No login required.",21,Color("#d8e2cf"));intro.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	trust_kicker=_label(body,"ROYAL CHESS  ·  TRUST & SAFETY",18,Color("#c9ab78"))
+	trust_heading=_label(body,"Privacy & local data",31)
+	trust_intro=_label(body,"Read offline. No login required.",21,Color("#d8e2cf"));trust_intro.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	license_selector=OptionButton.new();license_selector.custom_minimum_size.y=54;license_selector.add_theme_font_size_override("font_size",22);body.add_child(license_selector)
+	for name in ["Credits & exact source","Godot MIT license","Godot third-party notices","Stockfish GPLv3"]:license_selector.add_item(name)
+	license_selector.item_selected.connect(_show_license_text);license_selector.hide()
 	privacy_scroll=ScrollContainer.new();privacy_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;privacy_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;body.add_child(privacy_scroll)
 	var content:=VBoxContainer.new();content.size_flags_horizontal=Control.SIZE_EXPAND_FILL;content.add_theme_constant_override("separation",10);privacy_scroll.add_child(content)
-	var notice:=FileAccess.get_file_as_string("res://assets/privacy_notice.txt")
-	privacy_text=_label(content,notice if not notice.is_empty() else "Privacy notice unavailable in this build.",23,Color("#f4e5c8"))
+	privacy_notice=FileAccess.get_file_as_string("res://assets/privacy_notice.txt")
+	privacy_text=_label(content,privacy_notice if not privacy_notice.is_empty() else "Privacy notice unavailable in this build.",23,Color("#f4e5c8"))
 	privacy_text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;privacy_text.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	# Labels ignore pointer events, allowing the scroll container to handle
 	# swipes while the overlay blocks touches on the underlying board.
@@ -712,7 +718,21 @@ func _build_privacy_ui()->void:
 	privacy_close.add_theme_stylebox_override("normal",_panel_style(Color("#d9b169"),Color("#f3d594"),10));privacy_close.add_theme_color_override("font_color",Color("#251b0d"))
 	privacy_dialog.hide()
 func _show_privacy()->void:
+	trust_kicker.text="ROYAL CHESS  ·  TRUST & SAFETY"
+	trust_heading.text="Privacy & local data"
+	trust_intro.text="Read offline. No login required."
+	license_selector.hide()
+	privacy_text.text=privacy_notice if not privacy_notice.is_empty() else "Privacy notice unavailable in this build."
 	privacy_dialog.show();privacy_scroll.scroll_vertical=0;_layout_portrait()
+func _show_license_text(index:int)->void:
+	var paths:=["res://assets/stockfish-credits.txt","res://assets/Godot-LICENSE.txt","res://assets/Godot-COPYRIGHT.txt","res://assets/Stockfish-COPYING.txt"]
+	if index<0 or index>=paths.size():return
+	var notice:=FileAccess.get_file_as_string(paths[index])
+	if index==0 and not notice.is_empty():
+		notice="Godot Engine 4.8 · MIT and third-party notices\nhttps://godotengine.org/license/\n\n600 offline chess puzzles from the Lichess open database (CC0 1.0).\nhttps://database.lichess.org/\n\n"+notice
+	privacy_text.text=notice if not notice.is_empty() else "License notice unavailable in this build."
+	privacy_scroll.scroll_vertical=0
+
 func _close_privacy()->void:
 	privacy_dialog.hide()
 func _safe_insets()->Vector4:
@@ -743,6 +763,15 @@ func _layout_portrait()->void:
 		var w:=minf(648.0,ui.size.x-48-insets.x-insets.z)
 		var h:=minf(840.0,ui.size.y-48-insets.y-insets.w)
 		pgn_body.size=Vector2(w,h);pgn_body.position=Vector2((ui.size.x-insets.x-insets.z-w)*0.5+insets.x,(ui.size.y-insets.y-insets.w-h)*0.5+insets.y)
+	# Settings needs enough height for all actions on tall or compact portrait
+	# displays. The earlier 680px sheet hid Privacy, Licenses and Close below a
+	# small scrollbar. Expand within actual safe insets; scrolling remains for
+	# unusually small layouts and follows keyboard/controller focus.
+	if is_instance_valid(settings_panel):
+		var w:=minf(640.0,ui.size.x-48-insets.x-insets.z)
+		var h:=minf(1060.0,ui.size.y-48-insets.y-insets.w)
+		settings_panel.size=Vector2(w,h)
+		settings_panel.position=Vector2((ui.size.x-insets.x-insets.z-w)*0.5+insets.x,(ui.size.y-insets.y-insets.w-h)*0.5+insets.y)
 	if is_instance_valid(privacy_body):
 		var w:=minf(672.0,ui.size.x-48-insets.x-insets.z)
 		var h:=minf(1060.0,ui.size.y-48-insets.y-insets.w)
@@ -951,7 +980,11 @@ func _toggle_settings()->void:
 	if reviewing or history_screen.visible:return
 	settings_panel.visible=not settings_panel.visible
 func _show_credits()->void:
-	credits_dialog.popup_centered(Vector2i(640,360))
+	trust_kicker.text="ROYAL CHESS  ·  OPEN SOURCE"
+	trust_heading.text="Open source licenses"
+	trust_intro.text="Full notices are available offline."
+	license_selector.show();license_selector.select(0);_show_license_text(0)
+	privacy_dialog.show();_layout_portrait()
 func _show_help()->void:
 	help_dialog.popup_centered(Vector2i(640,350))
 func _new_piece(sq:int,p:int)->Node3D:
@@ -1098,7 +1131,7 @@ func _hit_square(pos:Vector2)->int:
 	return best
 func _input(event:InputEvent)->void:
 	if reviewing or at_home or is_instance_valid(loading_layer) or not is_instance_valid(camera) or not is_instance_valid(settings_panel):return
-	if game_result!="" or thinking or settings_panel.visible or privacy_dialog.visible or new_match_dialog.visible or credits_dialog.visible or analysis_dialog.visible or help_dialog.visible or not pending_promotion.is_empty() or (vs_ai and game.side==-1):return
+	if game_result!="" or thinking or settings_panel.visible or privacy_dialog.visible or new_match_dialog.visible or analysis_dialog.visible or help_dialog.visible or not pending_promotion.is_empty() or (vs_ai and game.side==-1):return
 	var pos:Vector2
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed:pos=event.position
 	elif event is InputEventScreenTouch and event.pressed:pos=event.position

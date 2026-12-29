@@ -9,14 +9,16 @@
 
 ## Android distribution gate
 - [ ] Choose permanent package ID, publisher name, contact, version and signing plan; never upload the preview/debug package or signing key as production.
-- [ ] Export non-debug Android App Bundle (AAB), target API 36 per the verified 2026 requirements; 64-bit ARM, native 16 KB compatibility; validate the bundle and generated APKs.
+- [x] Separate non-debug internal QA AAB built and verified with target API 36, 64-bit ARM, 16 KiB ELF alignment, bundletool and five generated APK split checks. [Evidence](internal-aab-qa.md).
+- [ ] Rebuild exact final non-debug production AAB with approved permanent identity and signing; repeat all checks.
 - [x] Verify the reviewed native Stockfish digest and PT_LOAD alignment in the existing v0.8 preview; add a fail-closed preflight and artifact gate with negative tests. This is not an AAB or device test.
 - [ ] Run the [native-engine gate](android-engine-gate.md) on the actual non-debug AAB, then official bundletool validation and ARM64 split inspection. Verify manifest, permissions, certificate, app bundle modules, engine extraction and executable bytes.
 - [ ] Cold launch in airplane mode on actual 4 KiB and 16 KiB ARM64 Android devices where available; make an AI move explicitly labeled Stockfish 19 (not local fallback) from bundletool-generated and Play-generated installs. Check updates with realistic local saves.
 - [ ] Create internal testing release only after approval; check Play pre-launch report. For qualifying new personal accounts, meet the closed testing requirements (12 opted-in testers for 14 continuous days before applying for production access).
 
 ## Store and compliance gate
-- [ ] Confirm public support email, developer identity, country/region availability, free/paid decision, intended audience and content rating responses.
+- [x] First launch pricing and advertising scope: free and ad-free.
+- [ ] Confirm public support email, developer identity, country/region availability, intended audience and content rating responses.
 - [ ] Verify Data safety answers against the exact signed AAB and all embedded SDKs. No automatic assumption of no collection.
 - [ ] Publish approved policy on a public, accessible, non-editable HTTPS page; include it in app and Play listing.
 - [ ] Submit approved 512x512 icon, 1024x500 feature graphic, at least two accurate gameplay screenshots (prefer 3+ actual 1080x1920 handset portraits); no invented gameplay.

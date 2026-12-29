@@ -4,7 +4,7 @@
 |---|---|---|
 | Collect or share user data? | No app-operated collection/sharing if offline scope remains unchanged | Verify final manifest, runtime network, native libraries, SDKs and dependencies |
 | Account creation/deletion? | No account | Complete all production flows |
-| Advertising? | No | Verify packaged SDKs and Console selection |
+| Advertising? | No (first release confirmed ad-free) | Verify packaged SDKs and Console selection |
 | Personal data? | No personal fields required | Confirm UI, local save schema and engine integration |
 | Local records | Chess matches, puzzle progress, preferences | Inspect save files and retention/deletion behavior |
 | Transmission | Local engine; user-selected PGN clipboard only | Test offline and audit sockets, permissions, sharing |

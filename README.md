@@ -1,5 +1,14 @@
-# Royal Chess 3D — preview 0.8.0
+# Royal Chess 3D — preview 0.9.1
 Royal Chess 3D is a local-only Android chess project inspired by the supplied Indian Royal Court visual references. This is a playable engineering preview, not the final professional art or commercial release.
+
+## What's new in 0.9.1
+- Enlarged the portrait Settings sheet within safe insets to make Privacy, Licenses and Close readily visible; follows focus if scrolling is necessary.
+
+## What's new in 0.9.0
+- In-game offline privacy notice, readable scrollable open-source credits, complete Godot MIT and third-party copyright text, Stockfish GPLv3 and exact corresponding-source archive URL. Privacy notice and license selection remain separate and board input cannot pass through.
+- The Android engine packaging guard requires the reviewed Stockfish digest, checks native alignment and correct Android API level. The separate non-debug internal QA AAB from the preceding source checkpoint passed bundletool, manifest, ARM64 split and native checks. [Evidence](docs/play-store/internal-aab-qa.md). This is not production signing, submission or Android runtime verification.
+- [Tactical preview validation](docs/play-store/preview-v09.md): 19 headless suites including scene smoke, seven release-gate tests, unchanged preview signing identity and exact in-app notices verified.
+- Google Play launch kit and closed-testing plan prepared. Intended first release is free, ad-free and offline. Production policy, package/signing decisions, real Android tests and closed-test acceptance remain open.
 
 ## What's new in 0.8.0
 - Crowded oblique-camera piece taps now use capped, complete-mesh-derived body anchors and the base. A reproduced King/Rook torso tap selected the adjacent bishop in the old implementation. Preserves exact legal destination priority and Tactical square ownership. New regression covers both factions, Court/South/Tactical, neighbor bases and legal capture, at both portrait sizes.
@@ -82,6 +91,7 @@ XDG_DATA_HOME="$(mktemp -d /tmp/royal-archive-test-data.XXXXXX)" godot --headles
 XDG_DATA_HOME="$(mktemp -d /tmp/royal-history-test-data.XXXXXX)" godot --headless --path . --script res://tests/test_history_ui.gd -- --isolated-history-test
 godot --headless --path . -- --smoke
 godot --headless --path . --script res://tests/test_android_sdk.gd
+godot --headless --path . --script res://tests/test_license_ui.gd -- --fresh
 python3 -B tests/test_android_release_gate.py
 godot --headless --path . --script res://tests/test_stockfish.gd -- /absolute/path/to/verified/stockfish19
 ```

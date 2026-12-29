@@ -1,8 +1,8 @@
 [
   {
     "path": ".gitignore",
-    "bytes": 70,
-    "sha256": "bd8044fcda47ff6630446740c5d2e7d072a8e0ef19c1a01349cb16ac2df0b16f"
+    "bytes": 84,
+    "sha256": "dc9b8d292f59362c5ea5de905dbf6c1cfb3afec7c0159ef8c5e3bd56a1ec6c02"
   },
   {
     "path": "QUALITY.md",
@@ -11,8 +11,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 14667,
-    "sha256": "d88b7a69f554c561fcda3efccb9e791296d501d519bbb21ea7bc4aa194b66423"
+    "bytes": 16032,
+    "sha256": "bf1f3e04b4f34d1b9c1ce5616893031162167caa3691cfc2667231c6664252e6"
   },
   {
     "path": "addons/royal_engine/plugin.cfg",
@@ -28,6 +28,16 @@
     "path": "addons/royal_engine/plugin.gd.uid",
     "bytes": 20,
     "sha256": "db700b549f3286bac968ec3f91ef779608328dcd1889e4d6904ee0be43894579"
+  },
+  {
+    "path": "assets/Godot-COPYRIGHT.txt",
+    "bytes": 100339,
+    "sha256": "6acd88cfabbcdca0e435cb90b2f90145e06bdd84231b63a420a9ee3585f1a07a"
+  },
+  {
+    "path": "assets/Godot-LICENSE.txt",
+    "bytes": 1149,
+    "sha256": "b0435e3b3e4e55238f05f4b306f30524a1b2e20147810d436eaa554fa6855c80"
   },
   {
     "path": "assets/Stockfish-COPYING.txt",
@@ -461,8 +471,8 @@
   },
   {
     "path": "docs/play-store/README.md",
-    "bytes": 1100,
-    "sha256": "63cc891dd946d7c484a422725208e66d6218a75023cc0bb8555894d6597576c4"
+    "bytes": 1292,
+    "sha256": "bde34e1acc6160485e011db2d59da787436d9f77572caa15f9301e48c9d30e75"
   },
   {
     "path": "docs/play-store/android-engine-gate.md",
@@ -475,9 +485,19 @@
     "sha256": "d570a1692c116f8f952887273104b7e83f9483ec5b76cfff4f991035d325c3cd"
   },
   {
+    "path": "docs/play-store/closed-test-plan.md",
+    "bytes": 4742,
+    "sha256": "0d044445e3459265d79c9c4c2499e9e5cb310c37892396113dcadbee3ff9e759"
+  },
+  {
     "path": "docs/play-store/data-safety.md",
-    "bytes": 1181,
-    "sha256": "65197da02037eef220f6e566d266c8b2a5636d8338ea8428476594aa70734392"
+    "bytes": 1215,
+    "sha256": "3440847312ed3c9347841a3db462ae0c850a8e089f2cff713685b2795045b48c"
+  },
+  {
+    "path": "docs/play-store/declarations-review.md",
+    "bytes": 2426,
+    "sha256": "7d0b740d2094db95c16a631c65476291170f61e2a44ca1964860ea0626134361"
   },
   {
     "path": "docs/play-store/feature-graphic.svg",
@@ -490,14 +510,24 @@
     "sha256": "8512caf4d410a2f38db95cd0dc251be3cfd053592474c5479d2812c1a8fd0159"
   },
   {
+    "path": "docs/play-store/internal-aab-qa.md",
+    "bytes": 3913,
+    "sha256": "f4b516fc4ef0843116ff02b4355f7f43573910f5840a001f982ba83b3b8551c0"
+  },
+  {
     "path": "docs/play-store/licenses.md",
-    "bytes": 1394,
-    "sha256": "d2f5132126e6a020d09130ac9fffe6828af58b127b23f01198ec08bc82f911f4"
+    "bytes": 1857,
+    "sha256": "ad26a636ea0b65651afe9da243239ea27e170d3c51731509e3b525cf8d13488e"
   },
   {
     "path": "docs/play-store/player-guide.md",
     "bytes": 885,
     "sha256": "4cf48b4ac7b33c58fbb400750fd90509c668f04564a8c86dfdb4a713bbc999e0"
+  },
+  {
+    "path": "docs/play-store/preview-v09.md",
+    "bytes": 1966,
+    "sha256": "80afceffca549c9d707bce6c5b66d04134eb3e92b5a7dd7558c35412ecf24b51"
   },
   {
     "path": "docs/play-store/privacy-policy-draft.html",
@@ -511,8 +541,8 @@
   },
   {
     "path": "docs/play-store/release-checklist.md",
-    "bytes": 3761,
-    "sha256": "0978d9d403539e2287b7dfe74521adfe070ba7f29ddb0d726604978f3db432e4"
+    "bytes": 3940,
+    "sha256": "9dcc07bb63b03cbc0a2bf0c7c5242b9b98aa3f92d7c3dc639d31f0fea5c98cb2"
   },
   {
     "path": "docs/play-store/store-listing.md",
@@ -527,7 +557,7 @@
   {
     "path": "export_presets.cfg",
     "bytes": 3065,
-    "sha256": "549637474774d01c349edf137e8868e1907f7012845f476f81a9c4e959bedd5a"
+    "sha256": "b2d5bdcc8151d6c9acf174b3634e1839059cbc40048d4308b16ec5f53d1661eb"
   },
   {
     "path": "main.tscn",
@@ -581,8 +611,8 @@
   },
   {
     "path": "scripts/main.gd",
-    "bytes": 92316,
-    "sha256": "5fcbcb620ea361fd308fe0a26409c627f7772c26ca4725d7aab025d073322a9b"
+    "bytes": 94138,
+    "sha256": "becb4c98e04a07beb6502940fe78ce879ee17e526de6b13e6ddb08da6c88c479"
   },
   {
     "path": "scripts/main.gd.uid",
@@ -813,6 +843,16 @@
     "path": "tests/test_input.gd.uid",
     "bytes": 19,
     "sha256": "aedc0b641bb7bc032280518bda43d29cf4f1440f5e53cf5f5df6cb9e256cc064"
+  },
+  {
+    "path": "tests/test_license_ui.gd",
+    "bytes": 2946,
+    "sha256": "bbf2b4d21c939a10a57751a28d1d6cda0b4df40cbb658fc510b3605cf398433c"
+  },
+  {
+    "path": "tests/test_license_ui.gd.uid",
+    "bytes": 20,
+    "sha256": "1aa9c5ad402158a7bace1afaaf247ff9fe970f7841b47d37df188805d6bda039"
   },
   {
     "path": "tests/test_outcomes.gd",
