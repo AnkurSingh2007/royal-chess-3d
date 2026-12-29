@@ -11,6 +11,7 @@ The release target is a premium-feeling portrait, offline chess game: original r
 - [Licensing and art register](licenses.md)
 - [Player guide](player-guide.md)
 - [Acceptance test matrix](test-plan.md)
+- [Android native-engine release gate](android-engine-gate.md)
 - [Store graphic checklist](assets.md)
 
 Release approval requires concrete evidence, not an attractive mockup or passing desktop-only tests. No Play Console submission or public launch has been made.

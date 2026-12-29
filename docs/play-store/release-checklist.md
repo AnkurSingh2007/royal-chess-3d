@@ -10,7 +10,9 @@
 ## Android distribution gate
 - [ ] Choose permanent package ID, publisher name, contact, version and signing plan; never upload the preview/debug package or signing key as production.
 - [ ] Export non-debug Android App Bundle (AAB), target API 36 per the verified 2026 requirements; 64-bit ARM, native 16 KB compatibility; validate the bundle and generated APKs.
-- [ ] Verify manifest, permissions, certificate, app bundle modules, engine extraction and executable bytes. Test Play-generated APK on physical Android; check updates with realistic local saves.
+- [x] Verify the reviewed native Stockfish digest and PT_LOAD alignment in the existing v0.8 preview; add a fail-closed preflight and artifact gate with negative tests. This is not an AAB or device test.
+- [ ] Run the [native-engine gate](android-engine-gate.md) on the actual non-debug AAB, then official bundletool validation and ARM64 split inspection. Verify manifest, permissions, certificate, app bundle modules, engine extraction and executable bytes.
+- [ ] Cold launch in airplane mode on actual 4 KiB and 16 KiB ARM64 Android devices where available; make an AI move explicitly labeled Stockfish 19 (not local fallback) from bundletool-generated and Play-generated installs. Check updates with realistic local saves.
 - [ ] Create internal testing release only after approval; check Play pre-launch report. For qualifying new personal accounts, meet the closed testing requirements (12 opted-in testers for 14 continuous days before applying for production access).
 
 ## Store and compliance gate

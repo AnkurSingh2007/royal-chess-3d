@@ -3,7 +3,7 @@
 | Area | Required scenarios |
 |---|---|
 | Rules | Castling through check, pins, en passant, promotions, checkmate/stalemate, repetition/draw claims, clock timeout |
-| AI | Offline launch, native UCI handshake, legal choices, difficulty, interrupt/reset, fallback label |
+| AI | Offline cold launch; native UCI handshake and legal AI move labeled Stockfish 19 (not fallback) on bundletool- and Play-generated installs; difficulty, interrupt/reset, truthful fallback label |
 | Persistence | Cold resume, force-stop, migration, corrupt/full storage, separate archive/review, PGN integrity |
 | UX | Portrait 360/390 and tall cutout phones, gesture navigation, text size, readable active turn, no overlaps, real piece taps and legal marker priority, floating symbols, settings and reduced motion |
 | Puzzles | Correct/incorrect move, restoration, progress and repeat play |

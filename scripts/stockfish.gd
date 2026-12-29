@@ -5,13 +5,27 @@ class_name RoyalStockfish
 const Chess=preload("res://scripts/chess.gd")
 const LocalAI=preload("res://scripts/ai.gd")
 
+static func supported_android_sdk(sdk:int)->bool:
+	return sdk >= 26
+
+static func android_sdk_int()->int:
+	# OS.get_version() is the marketing/ROM version, not the Android API level.
+	# JNI is only present in Android builds; unknown SDK fails closed.
+	if not Engine.has_singleton("JavaClassWrapper"):return -1
+	var wrapper=Engine.get_singleton("JavaClassWrapper")
+	var version=wrapper.wrap("android.os.Build$VERSION")
+	if version==null:return -1
+	var sdk=version.SDK_INT
+	if wrapper.get_exception()!=null or not sdk is int:return -1
+	return sdk
+
 static func packaged_path()->String:
 	if OS.get_name()=="Android":
 		# This binary is extracted by the package manager under the application's native
 		# library directory (never into writable user://). App process owns these maps.
 		# AndroidRuntime public API may expose the Java field; maps also resolve the
 		# directory of the already-loaded Godot ELF without guessing install paths.
-		if int(OS.get_version())<26:return ""
+		if not supported_android_sdk(android_sdk_int()):return ""
 		if Engine.has_singleton("AndroidRuntime"):
 			var runtime=Engine.get_singleton("AndroidRuntime")
 			var context=runtime.getApplicationContext()

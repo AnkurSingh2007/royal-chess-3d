@@ -11,8 +11,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 14452,
-    "sha256": "4cdf3a5000175fe5a0b3c7ed134a9352653a447b58b65c358c6f34fd5ec386a8"
+    "bytes": 14667,
+    "sha256": "d88b7a69f554c561fcda3efccb9e791296d501d519bbb21ea7bc4aa194b66423"
   },
   {
     "path": "addons/royal_engine/plugin.cfg",
@@ -21,8 +21,8 @@
   },
   {
     "path": "addons/royal_engine/plugin.gd",
-    "bytes": 698,
-    "sha256": "7f2137ff0d56153e8649031e1cf645bfdddc68f18091d7510c83077cb5781d7b"
+    "bytes": 1012,
+    "sha256": "5e791e62f0295b6bbd00f077f6e39f80b4b847ba4996dfc029c4537cd6ed6272"
   },
   {
     "path": "addons/royal_engine/plugin.gd.uid",
@@ -461,8 +461,13 @@
   },
   {
     "path": "docs/play-store/README.md",
-    "bytes": 1037,
-    "sha256": "6e86db16d13e44b2927209fb3343838061170752f5c9a03d0bd40c096e8ff2c8"
+    "bytes": 1100,
+    "sha256": "63cc891dd946d7c484a422725208e66d6218a75023cc0bb8555894d6597576c4"
+  },
+  {
+    "path": "docs/play-store/android-engine-gate.md",
+    "bytes": 4708,
+    "sha256": "957a3b82e1f4ec06abfb8217ac253872ff8990e728ec6d425fabd2c9a397db4e"
   },
   {
     "path": "docs/play-store/assets.md",
@@ -506,8 +511,8 @@
   },
   {
     "path": "docs/play-store/release-checklist.md",
-    "bytes": 3231,
-    "sha256": "d043cf5946a4281f52f2e45477ba2560eabf90215ff13f72c3f4d8459aec8db3"
+    "bytes": 3761,
+    "sha256": "0978d9d403539e2287b7dfe74521adfe070ba7f29ddb0d726604978f3db432e4"
   },
   {
     "path": "docs/play-store/store-listing.md",
@@ -516,13 +521,13 @@
   },
   {
     "path": "docs/play-store/test-plan.md",
-    "bytes": 1465,
-    "sha256": "a3ddfe067be0e1f77f1ad82c5bb43c4a89d369dd030087847d683bc070cbbd87"
+    "bytes": 1561,
+    "sha256": "a7fcb50a812ee0f64d00e0d52d39def14bb5c7b97a9e93fead26bae655a4de47"
   },
   {
     "path": "export_presets.cfg",
-    "bytes": 3033,
-    "sha256": "4a7997e1768dfc2d123419f75238738587ad43421d10e28aabb00a81961d1541"
+    "bytes": 3065,
+    "sha256": "549637474774d01c349edf137e8868e1907f7012845f476f81a9c4e959bedd5a"
   },
   {
     "path": "main.tscn",
@@ -646,8 +651,8 @@
   },
   {
     "path": "scripts/stockfish.gd",
-    "bytes": 5645,
-    "sha256": "5cc60baa9610f7619645ddd78d6f69749cf69595a9b4277739bf30aacec62ea4"
+    "bytes": 6210,
+    "sha256": "eb5ecd20c2a66967416045c1cfe90d5ded096ee3a057afc4a85ab0c476e3076f"
   },
   {
     "path": "scripts/stockfish.gd.uid",
@@ -713,6 +718,21 @@
     "path": "tests/test_ai.gd.uid",
     "bytes": 20,
     "sha256": "e0d32ad15ea6e56ce62a871cde2de298719bfd8a6386b01b46a88bc1cfc4b352"
+  },
+  {
+    "path": "tests/test_android_release_gate.py",
+    "bytes": 4745,
+    "sha256": "048f009523cb5e7272aa8e833f9c4179c101f5acd5d43bbc773aa197d27a9ca0"
+  },
+  {
+    "path": "tests/test_android_sdk.gd",
+    "bytes": 373,
+    "sha256": "9dbf14c92faf28b0aa504d7df6233809ceb1cc974c75b49ac14532ac797390e5"
+  },
+  {
+    "path": "tests/test_android_sdk.gd.uid",
+    "bytes": 20,
+    "sha256": "823472e2ce25737e6b142d2a60925e442c2ea790238bf4968dd627fd0874fe83"
   },
   {
     "path": "tests/test_archive.gd",
@@ -903,5 +923,10 @@
     "path": "tests/web_qa.py",
     "bytes": 2531,
     "sha256": "ec79385d1a7cb8e46a9875250903f226a81d450e15b37914be03a1262d047e0b"
+  },
+  {
+    "path": "tools/android_release_gate.py",
+    "bytes": 5851,
+    "sha256": "3786dd30e9d6d798083a93c6902ba69a5cb919dbaeced6e63ed2bbe9b2a17da5"
   }
 ]
