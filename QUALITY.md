@@ -1,0 +1,23 @@
+# Royal Chess quality roadmap
+
+The goal is a distinctive, reliable mobile chess game: a richly rendered royal
+court with the clarity of a conventional tactical board. Iteration is driven
+by observed defects and measured improvements, not version numbers.
+
+| Milestone | Acceptance |
+|---|---|
+| Home and match foundation | Explicit starts, honest Continue, pause/restart and save migration, persistent settings, readable portrait navigation |
+| Match experience | Clear active player and clock, legal/last/check indicators, fast touch targets, camera and symbol preferences, accessibility and motion controls |
+| Match library and learning | Reliable local match archive, PGN, replay, post-game analysis backed by actual engine data, puzzle progression and rules/onboarding |
+| Court art and performance | Original expressive pieces, cohesive materials and lighting, separate visual presets, measured loading/frame times and texture/geometry budgets |
+| Handset release | Exact APK signer and package, offline engine handshake, cold launch, resume and force-stop, real cutout/gesture navigation, two-player/AI/puzzle flows |
+
+## Every candidate
+- Test all rule, AI, puzzle, input, workflow, portrait, symbol and save-state suites, and add a targeted regression test for new behavior.
+- Inspect an actual rendered portrait at 390×844 and 360×800; test a real touch path and regard desktop/WebGL software rendering as separate from Android.
+- Evaluate readability, layout, draw calls/frame timing, save safety and offline behavior. Fix critical defects and re-run the tests before calling it a release.
+- Android builds: preserve the Tactical package ID and signing certificate, increment version code, verify manifest/ABI/signature/CRC/alignment, and link exact source and unchanged Stockfish corresponding source.
+- Keep public releases free of supplied private artwork, debug keys, proprietary assets and secrets. No claim of device FPS or engine availability without handset evidence.
+
+Physical-device testing remains an open gate; this document is a quality
+plan, not evidence that all milestones are done.

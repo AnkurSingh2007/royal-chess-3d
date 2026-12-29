@@ -5,9 +5,14 @@
     "sha256": "bd8044fcda47ff6630446740c5d2e7d072a8e0ef19c1a01349cb16ac2df0b16f"
   },
   {
+    "path": "QUALITY.md",
+    "bytes": 2112,
+    "sha256": "256a3df5ac8a323cafaa90c74938bf57cfb1776a8a044e0a1da24236535e31fd"
+  },
+  {
     "path": "README.md",
-    "bytes": 5504,
-    "sha256": "6a3f6a8622a551f645afa17eb83c9be4f64ba65bf5d603b9c7a063243b7c79bf"
+    "bytes": 6685,
+    "sha256": "314da6c6ed80e5f59068d6bc491f085d4d5ef12db38f413b4044c6ff25b466b7"
   },
   {
     "path": "addons/royal_engine/plugin.cfg",
@@ -412,7 +417,7 @@
   {
     "path": "export_presets.cfg",
     "bytes": 3032,
-    "sha256": "ea5820a5791156ea55eef853faf2b4ca02703fa9ff8588613e0fc9301c9c3dbb"
+    "sha256": "5d39d8cdaaa29afc7bfa27ee448d0d8cc06e88c68dc9fac935efd1a7c03afc5f"
   },
   {
     "path": "main.tscn",
@@ -445,9 +450,19 @@
     "sha256": "a9e2616bf1c00e2ae95c9ff7efd24c69974d204bb03f21a430c10c1cea5506e0"
   },
   {
+    "path": "scripts/home.gd",
+    "bytes": 5581,
+    "sha256": "d3535d33c21d7e712255720d776ebfd6d9f114c47be05d664eab3c97cb0dad71"
+  },
+  {
+    "path": "scripts/home.gd.uid",
+    "bytes": 20,
+    "sha256": "3a13fc478749e598a52d6b23666839a44255063c4512baaf407c5113b5988fc8"
+  },
+  {
     "path": "scripts/main.gd",
-    "bytes": 47863,
-    "sha256": "44dceda2c3cf91646afe5ccd2eeade2a21675b98c34c6a98f80fc625a252ee61"
+    "bytes": 54401,
+    "sha256": "da8c9eb6ceff949997b6d31962b1f665e408fe8a25ab036db02e5579fd782ffe"
   },
   {
     "path": "scripts/main.gd.uid",
@@ -555,6 +570,16 @@
     "sha256": "1c4703381dcc85c5ae6a0d3a41e362c25fa4d6c46172410eac2b522ae3fc7c06"
   },
   {
+    "path": "tests/test_home.gd",
+    "bytes": 5162,
+    "sha256": "4972cc842b3e6498543292b76d65a460ac97a0c33fbbb2fba80fcd1e62924442"
+  },
+  {
+    "path": "tests/test_home.gd.uid",
+    "bytes": 20,
+    "sha256": "79e514a23e858357505e00cc066104f2a45389c0ba1a921ba2e574c6dc779ca7"
+  },
+  {
     "path": "tests/test_input.gd",
     "bytes": 965,
     "sha256": "07d5df92455289a0e1c7125c8f97cabf43a543c8da2af607d68b8660253abafd"
@@ -616,8 +641,8 @@
   },
   {
     "path": "tests/web_portrait_qa.py",
-    "bytes": 2610,
-    "sha256": "33a5bf6bee6f0b1782e956fad7d96b9dd84e8ec710d9a5e084518662200f5759"
+    "bytes": 3551,
+    "sha256": "60d3143e2b6f3f3c65a8486ab667010e064f562eca6574ccf6ebf58c7da78ec5"
   },
   {
     "path": "tests/web_qa.py",

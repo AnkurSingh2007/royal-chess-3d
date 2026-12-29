@@ -5,6 +5,8 @@ const LocalAI=preload("res://scripts/ai.gd")
 const Stockfish=preload("res://scripts/stockfish.gd")
 const Puzzle=preload("res://scripts/puzzles.gd")
 const SAVE="user://royal_match_v1.json"
+const PREFS="user://royal_preferences.cfg"
+const HomeScreen=preload("res://scripts/home.gd")
 var game=Chess.new()
 var board_nodes:Dictionary={}
 var tile_nodes:Dictionary={}
@@ -99,6 +101,15 @@ var loading_layer:CanvasLayer
 var loading_status:Label
 var camera_initialized:=false
 var last_clock_text:=["",""]
+var home:Control
+var new_match_dialog:ConfirmationDialog
+var at_home:=true
+var match_started:=false
+var puzzle_from_home:=false
+var last_tick_ms:=-1
+var requested_ai:=true
+var requested_limit:=600
+var requested_increment:=0
 
 func _ready()->void:
 	RenderingServer.set_default_clear_color(Color("#0b1f1b"))
@@ -106,6 +117,7 @@ func _ready()->void:
 		_show_loading()
 		await get_tree().process_frame
 		await get_tree().process_frame
+	_load_preferences()
 	_build_world()
 	_build_ui()
 	_load_puzzles()
@@ -114,10 +126,10 @@ func _ready()->void:
 	if not OS.get_cmdline_user_args().has("--fresh"):_load_game()
 	_rebuild_pieces()
 	_refresh()
+	_show_home()
 	if is_instance_valid(loading_layer):
-		loading_status.text="YOUR COURT IS READY"
-		await get_tree().create_timer(1.0).timeout
 		loading_layer.queue_free()
+		await get_tree().process_frame
 	if OS.get_cmdline_user_args().has("--smoke"):
 		call_deferred("_smoke")
 	else:_maybe_ai()
@@ -318,6 +330,19 @@ func _set_camera()->void:
 	camera.make_current()
 	if camera_button:camera_button.text=["Court","Tactical","South"][camera_index]
 	_sync_piece_symbols()
+func _load_preferences()->void:
+	if OS.get_cmdline_user_args().has("--fresh"):return
+	var cfg:=ConfigFile.new()
+	if cfg.load(PREFS)!=OK:return
+	var value:Variant=cfg.get_value("graphics","quality",1)
+	if value is int:graphics_quality=clampi(value,0,2)
+func _save_preferences()->void:
+	if OS.get_cmdline_user_args().has("--fresh") or OS.get_cmdline_user_args().has("--smoke"):return
+	var cfg:=ConfigFile.new();cfg.set_value("graphics","quality",graphics_quality)
+	# Replace only after a complete write.
+	if cfg.save(PREFS+".tmp")==OK:DirAccess.rename_absolute(ProjectSettings.globalize_path(PREFS+".tmp"),ProjectSettings.globalize_path(PREFS))
+func _quality_chosen(i:int)->void:
+	_apply_quality(i);_save_preferences()
 func _apply_quality(i:int)->void:
 	graphics_quality=i
 	get_viewport().msaa_3d=Viewport.MSAA_DISABLED if i==0 else Viewport.MSAA_2X
@@ -377,6 +402,7 @@ func _build_ui()->void:
 	claim_button=_button(actions,"Draw",_claim_draw)
 	next_puzzle_button=_button(actions,"Next",_next_puzzle);next_puzzle_button.hide()
 	_button(actions,"Settings",_toggle_settings)
+	_button(actions,"Home",_go_home)
 	for child in actions.get_children():child.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	settings_panel=_ui_panel(Rect2(40,305,640,680),Color(0.045,0.10,0.08,0.98))
 	var scroll:=ScrollContainer.new();scroll.custom_minimum_size=Vector2(0,590);scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;settings_panel.add_child(scroll)
@@ -391,7 +417,7 @@ func _build_ui()->void:
 	preset_selector=OptionButton.new();preset_selector.custom_minimum_size.y=36
 	for x in ["Rapid · 10 min","Blitz · 3+2","Classical · 30 min","Untimed"]:preset_selector.add_item(x)
 	settings.add_child(preset_selector);preset_selector.item_selected.connect(_preset)
-	_button(settings,"New match",_new_match)
+	_button(settings,"New match",_request_same_mode)
 	puzzle_button=_button(settings,"Offline puzzles",_toggle_puzzles)
 	puzzle_theme_selector=OptionButton.new();puzzle_theme_selector.custom_minimum_size.y=33
 	for theme in ["Mate in 1","Mate in 2","Fork","Pin","Skewer"]:puzzle_theme_selector.add_item(theme)
@@ -399,14 +425,14 @@ func _build_ui()->void:
 	_label(settings,"Graphics quality",17,Color("#b9c9ab"))
 	quality_selector=OptionButton.new();quality_selector.custom_minimum_size.y=46
 	for quality in ["Battery saver","Balanced · 2x MSAA","High · extended shadows"]:quality_selector.add_item(quality)
-	quality_selector.select(graphics_quality);settings.add_child(quality_selector);quality_selector.item_selected.connect(_apply_quality)
+	quality_selector.select(graphics_quality);settings.add_child(quality_selector);quality_selector.item_selected.connect(_quality_chosen)
 	_apply_quality(graphics_quality)
 	_button(settings,"Controls / help",_show_help)
 	_button(settings,"Engine licenses",_show_credits)
 	_button(settings,"Close",_toggle_settings)
 	debug_label=_label(settings,"Local alpha-beta · offline",11,Color("#a0b398"));debug_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	settings_panel.hide()
-	credits_dialog=AcceptDialog.new();credits_dialog.title="Open source licenses";credits_dialog.dialog_text="Stockfish 19 by the Stockfish developers, GPLv3 or later. Standalone UCI engine. Corresponding source and build recipe are distributed with this private preview.\nhttps://github.com/official-stockfish/Stockfish/tree/sf_19\nGodot Engine: MIT license.\n600 offline puzzles from Lichess open database, CC0 1.0 (database.lichess.org).\nLocal alpha-beta is a separate fallback.";ui.add_child(credits_dialog)
+	credits_dialog=AcceptDialog.new();credits_dialog.title="Open source licenses";credits_dialog.dialog_text="Stockfish 19 by the Stockfish developers, GPLv3 or later. Standalone UCI engine. Corresponding source and build recipe are distributed with this preview.\nhttps://github.com/official-stockfish/Stockfish/tree/sf_19\nGodot Engine: MIT license.\n600 offline puzzles from Lichess open database, CC0 1.0 (database.lichess.org).\nLocal alpha-beta is a separate fallback.";ui.add_child(credits_dialog)
 	analysis_dialog=AcceptDialog.new();analysis_dialog.title="Position analysis";ui.add_child(analysis_dialog)
 	help_dialog=AcceptDialog.new();help_dialog.title="Controls & move suggestions";help_dialog.dialog_text="Touch or click a figurine, then a highlighted legal square.\nHint highlights the recommended move; Analysis shows the engine recommendation and evaluation.\nDesktop: H hint • A analysis • U undo • R redo • C camera • P puzzles • Esc close settings.\nIn puzzle mode, Hint highlights the validated solution. Tactical view: gold symbols identify Ivory, blue symbols identify Bronze.\nAll gameplay stays offline.";ui.add_child(help_dialog)
 	promo_panel=_ui_panel(Rect2(100,500,520,175));var pv:=VBoxContainer.new();promo_panel.add_child(pv);_label(pv,"Promote pawn",23)
@@ -414,18 +440,74 @@ func _build_ui()->void:
 	for p in [Chess.Q,Chess.R,Chess.B,Chess.N]:
 		var bn:=_button(pb,["","","N","B","R","Q"][p],_promote.bind(p));bn.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	promo_panel.hide()
+	home=HomeScreen.new();ui.add_child(home);ui.move_child(home,0)
+	home.play_ai.connect(_request_new_match.bind(true));home.play_local.connect(_request_new_match.bind(false))
+	home.continue_match.connect(_continue_match);home.puzzles.connect(_toggle_puzzles);home.settings.connect(_toggle_settings)
+	new_match_dialog=ConfirmationDialog.new();new_match_dialog.title="Start a new match?"
+	new_match_dialog.dialog_text="This replaces the current saved match. Your puzzle progress is kept."
+	new_match_dialog.ok_button_text="Start new";new_match_dialog.confirmed.connect(_start_requested_match);ui.add_child(new_match_dialog)
 	ui.resized.connect(_layout_portrait)
 	_layout_portrait()
+func _safe_insets()->Vector4:
+	# DisplayServer returns physical screen coordinates; scale only the cut-out
+	# portion outside the actual window. A window already inset receives zero.
+	if not OS.has_feature("android"):return Vector4.ZERO
+	var extent:=DisplayServer.window_get_size()
+	if extent.x<=0 or extent.y<=0:return Vector4.ZERO
+	var window_rect:=Rect2i(DisplayServer.window_get_position(),extent)
+	var safe:=DisplayServer.get_display_safe_area().intersection(window_rect)
+	if safe.size.x<=0 or safe.size.y<=0:return Vector4.ZERO
+	var scale_x:float=ui.size.x/float(extent.x);var scale_y:float=ui.size.y/float(extent.y)
+	return Vector4(maxf(0,safe.position.x-window_rect.position.x)*scale_x,maxf(0,safe.position.y-window_rect.position.y)*scale_y,maxf(0,window_rect.end.x-safe.end.x)*scale_x,maxf(0,window_rect.end.y-safe.end.y)*scale_y)
 func _layout_portrait()->void:
 	if not is_instance_valid(ui):return
-	var xoff:float=maxf(0,(ui.size.x-720.0)*0.5)
+	var insets:=_safe_insets()
+	var xoff:float=maxf(0,(ui.size.x-720.0)*0.5)+(insets.x-insets.z)*0.5
 	var extra:float=maxf(0,ui.size.y-1280.0)
 	for panel in hud_panels:
 		var origin:Vector2=hud_origins[panel]
-		panel.position=origin+Vector2(xoff,extra if panel==bottom_panel else extra*0.5 if panel==promo_panel or panel==settings_panel else 0)
+		panel.position=origin+Vector2(xoff,extra-insets.w if panel==bottom_panel else extra*0.5+(insets.y-insets.w)*0.5 if panel==promo_panel or panel==settings_panel else insets.y)
+	if is_instance_valid(home):home.set_safe_area(insets)
 	if is_instance_valid(camera):
 		var base_size:=10.35 if camera_index==0 else 9.6
 		camera.size=base_size*maxf(1.0,ui.size.x/720.0)
+func _refresh_home()->void:
+	if not is_instance_valid(home):return
+	var mode:="AI match" if vs_ai else "Two-player match"
+	var details:="%s  •  %d moves  •  %s to move"%[mode,moves.size(),"Ivory" if game.side==1 else "Bronze"]
+	if game_result!="":details="%s  •  %s"%[mode,game_result]
+	home.refresh(match_started,game_result!="",details,solved_ids.size(),puzzle_pack.size())
+func _show_home()->void:
+	at_home=true;last_tick_ms=-1
+	for panel in hud_panels:panel.hide()
+	home.show();_refresh();_layout_portrait()
+func _open_match()->void:
+	at_home=false;home.hide()
+	for panel in hud_panels:
+		panel.visible=panel!=settings_panel and panel!=promo_panel
+	last_tick_ms=Time.get_ticks_msec();_layout_portrait();_refresh()
+func _go_home()->void:
+	if at_home:return
+	if puzzle_mode:
+		puzzle_from_home=true;_leave_puzzle();return
+	_settle_clock()
+	# Invalidate any pending engine suggestion; never apply work off-screen.
+	revision+=1
+	_selection(-1);pending_promotion.clear();promo_panel.hide()
+	_save_game();_show_home()
+func _continue_match()->void:
+	if not match_started:return
+	_open_match();_maybe_ai()
+func _request_same_mode()->void:_request_new_match(vs_ai)
+func _request_new_match(mode:bool)->void:
+	requested_ai=mode;requested_limit=time_limit;requested_increment=increment
+	if match_started:
+		new_match_dialog.popup_centered(Vector2i(600,260))
+	else:_start_requested_match()
+func _start_requested_match()->void:
+	vs_ai=requested_ai;time_limit=requested_limit;increment=requested_increment
+	preset_selector.select(0 if time_limit==600 else 1 if time_limit==180 else 2 if time_limit==1800 else 3)
+	_new_match()
 func _toggle_settings()->void:
 	settings_panel.visible=not settings_panel.visible
 func _show_credits()->void:
@@ -540,8 +622,8 @@ func _hit_square(pos:Vector2)->int:
 			best_distance=dist;best=sq
 	return best
 func _input(event:InputEvent)->void:
-	if is_instance_valid(loading_layer) or not is_instance_valid(camera) or not is_instance_valid(settings_panel):return
-	if game_result!="" or thinking or settings_panel.visible or credits_dialog.visible or analysis_dialog.visible or help_dialog.visible or not pending_promotion.is_empty() or (vs_ai and game.side==-1):return
+	if at_home or is_instance_valid(loading_layer) or not is_instance_valid(camera) or not is_instance_valid(settings_panel):return
+	if game_result!="" or thinking or settings_panel.visible or new_match_dialog.visible or credits_dialog.visible or analysis_dialog.visible or help_dialog.visible or not pending_promotion.is_empty() or (vs_ai and game.side==-1):return
 	var pos:Vector2
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed:pos=event.position
 	elif event is InputEventScreenTouch and event.pressed:pos=event.position
@@ -575,6 +657,8 @@ func _play_user_move(m:Dictionary)->void:
 	if puzzle_mode:_submit_puzzle(m)
 	else:_commit(m)
 func _commit(m:Dictionary,clear_redo:bool=true,auto_ai:bool=true)->bool:
+	_settle_clock()
+	if game_result!="" or at_home:return false
 	var old_side:int=game.side;var text_:String=game.uci(m);var san_text:String=game.san(m)
 	var old_clocks:Array=times.duplicate()
 	if not game.play(m["from"],m["to"],m["promotion"]):return false
@@ -583,6 +667,7 @@ func _commit(m:Dictionary,clear_redo:bool=true,auto_ai:bool=true)->bool:
 	if OS.is_debug_build():print("ROYAL played ",text_)
 	if clear_redo:redo_moves.clear();redo_clock.clear()
 	selected=-1;selected_moves=[];pending_promotion.clear();promo_panel.hide()
+	last_tick_ms=Time.get_ticks_msec()
 	_rebuild_pieces(m);_post_move();_save_game()
 	if auto_ai:_maybe_ai()
 	return true
@@ -591,6 +676,7 @@ func _post_move()->void:
 	if state not in ["Playing","Check"]:game_result=state
 	_refresh()
 func _refresh()->void:
+	if at_home:_refresh_home()
 	turn_label.text=("Ivory" if game.side==1 else "Bronze")+" to move" if game_result=="" else "Match ended"
 	status_label.text=game_result if game_result!="" else "Local AI thinking…" if thinking else status_hint if status_hint!="" else game.status()
 	mode_button.text="Mode · Vs local AI" if vs_ai else "Mode · Two players"
@@ -605,7 +691,7 @@ func _refresh()->void:
 		turn_label.text="PUZZLE • "+str(puzzle.row.get("rating",""))
 		status_label.text=puzzle_message
 	else:
-		mode_button.disabled=false;preset_selector.disabled=false;difficulty_selector.disabled=false;next_puzzle_button.hide();claim_button.show();puzzle_button.text="Offline puzzles"
+		mode_button.disabled=at_home;preset_selector.disabled=false;difficulty_selector.disabled=false;next_puzzle_button.hide();claim_button.show();puzzle_button.text="Offline puzzles"
 	_update_clocks()
 	var lines:=PackedStringArray()
 	for i in range(0,notation.size(),2):
@@ -631,11 +717,25 @@ func _fmt_clock(value:float)->String:
 	if time_limit==0:return "∞"
 	var sec:=maxi(0,ceili(value))
 	return "%02d:%02d"%[sec/60,sec%60]
+func _settle_clock(now_ms:int=Time.get_ticks_msec())->void:
+	if at_home or suspended or not match_started or puzzle_mode or time_limit==0 or game_result!="":
+		last_tick_ms=-1;return
+	if last_tick_ms<0:
+		last_tick_ms=now_ms;return
+	var elapsed:float=maxf(0.0,float(now_ms-last_tick_ms)/1000.0)
+	last_tick_ms=now_ms
+	var idx:=0 if game.side==1 else 1
+	times[idx]=maxf(0,times[idx]-elapsed)
+	_update_clocks()
+	if times[idx]<=0:
+		game_result="Draw · time (insufficient material)" if not game.could_mate(-game.side) else ("Bronze" if game.side==1 else "Ivory")+" wins on time"
+		revision+=1;last_tick_ms=-1;_refresh();_save_game()
 func _process(delta:float)->void:
 	if not is_instance_valid(clock_white) or is_instance_valid(loading_layer):return
+	_settle_clock()
 	if thinking and worker!=null and not worker.is_alive():
 		var result=worker.wait_to_finish();worker=null;thinking=false
-		if search_revision==revision and game_result=="" and result is Dictionary and result.has("move"):
+		if not at_home and not suspended and search_revision==revision and game_result=="" and result is Dictionary and result.has("move"):
 			active_engine=str(result.get("engine","Local alpha-beta"));engine_error=str(result.get("engine_error",""))
 			if search_kind=="ai":_commit(result["move"])
 			elif search_kind=="analysis":
@@ -651,20 +751,15 @@ func _process(delta:float)->void:
 				for s in hint_squares:_mark(s,Color("#eac469"),true)
 				status_hint="Hint · "+game.uci(result["move"])
 		_refresh()
-	if suspended or time_limit==0 or game_result!="":return
-	var idx:=0 if game.side==1 else 1
-	times[idx]=maxf(0,times[idx]-delta)
-	_update_clocks()
-	if times[idx]<=0:
-		game_result="Draw · time (insufficient material)" if not game.could_mate(-game.side) else ("Bronze" if game.side==1 else "Ivory")+" wins on time"
-		revision+=1;_refresh();_save_game()
+		if search_revision!=revision:_maybe_ai()
+	if at_home or suspended or not match_started or puzzle_mode or game_result!="":return
 	dirty_time+=delta
 	if dirty_time>5:dirty_time=0;_save_game()
 func _maybe_ai()->void:
-	if not puzzle_mode and vs_ai and game.side==-1 and game_result=="" and not suspended and not thinking and not OS.get_cmdline_user_args().has("--smoke"):
+	if not at_home and match_started and not puzzle_mode and vs_ai and game.side==-1 and game_result=="" and not suspended and not thinking and not OS.get_cmdline_user_args().has("--smoke"):
 		_search("ai")
 func _search(kind:String)->void:
-	if thinking:return
+	if at_home or suspended or thinking:return
 	var copy=game.duplicate_position()
 	worker=Thread.new();search_revision=revision;search_kind=kind;thinking=true
 	var error:=worker.start(Stockfish.choose.bind(copy,ai_depth,stockfish_path))
@@ -674,10 +769,12 @@ func _analysis()->void:
 	if not puzzle_mode and not thinking and game_result=="":_search("analysis")
 func _unhandled_key_input(event:InputEvent)->void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:return
+	if at_home and event.keycode!=KEY_ESCAPE:return
 	match event.keycode:
 		KEY_ESCAPE:
 			if settings_panel.visible:settings_panel.hide()
 			elif not pending_promotion.is_empty():pending_promotion.clear();promo_panel.hide()
+			elif not at_home:_go_home()
 		KEY_H:_hint()
 		KEY_A:_analysis()
 		KEY_U:
@@ -693,16 +790,18 @@ func _hint()->void:
 		var st:String=puzzle.expected();_selection(-1);_mark(Chess.parse_square(st.substr(0,2)),Color("#eac469"),true);_mark(Chess.parse_square(st.substr(2,2)),Color("#eac469"),true);puzzle_message="Hint · highlighted solution squares";_refresh();return
 	if not thinking and game_result=="":_search("hint")
 func _undo()->void:
-	if thinking or moves.is_empty():return
+	if at_home or thinking or moves.is_empty():return
+	_settle_clock()
 	var count:=2 if vs_ai and moves.size()>=2 and game.side==1 else 1
 	for i in range(count):
 		if moves.is_empty():break
 		var m:String=moves.pop_back();redo_moves.push_front(m);notation.pop_back();redo_clock.push_front(times.duplicate());
 		if not clock_history.is_empty():times=clock_history.pop_back()
 		game.undo()
-	revision+=1;game_result="";status_hint="";selected=-1;pending_promotion.clear();promo_panel.hide();_rebuild_pieces();_refresh();_save_game()
+	revision+=1;game_result="";status_hint="";selected=-1;pending_promotion.clear();promo_panel.hide();_rebuild_pieces();last_tick_ms=Time.get_ticks_msec();_refresh();_save_game()
 func _redo()->void:
-	if thinking or redo_moves.is_empty():return
+	if at_home or thinking or redo_moves.is_empty():return
+	_settle_clock()
 	var count:=2 if vs_ai and redo_moves.size()>=2 else 1
 	for i in range(count):
 		if redo_moves.is_empty():break
@@ -720,23 +819,27 @@ func _toggle_mode()->void:
 	if thinking:return
 	vs_ai=not vs_ai;_refresh();_save_game();_maybe_ai()
 func _preset(index:int)->void:
-	if thinking:return
-	time_limit=[600,180,1800,0][index]
-	increment=2 if index==1 else 0
-	_new_match()
+	requested_ai=vs_ai;requested_limit=[600,180,1800,0][index];requested_increment=2 if index==1 else 0
+	if match_started:
+		preset_selector.select(0 if time_limit==600 else 1 if time_limit==180 else 2 if time_limit==1800 else 3)
+		new_match_dialog.popup_centered(Vector2i(600,260))
+	else:
+		# Choose the next game's time control without starting a clock on Home.
+		time_limit=requested_limit;increment=requested_increment
+		if not at_home:_start_requested_match()
 func _new_match()->void:
-	if thinking:return
 	if puzzle_mode:_leave_puzzle();return
+	match_started=true
 	game=Chess.new();moves.clear();notation.clear();clock_history.clear();redo_moves.clear();redo_clock.clear();status_hint="";times=[float(time_limit),float(time_limit)];game_result="";selected=-1;selected_moves=[];pending_promotion.clear();promo_panel.hide()
-	revision+=1;_rebuild_pieces();_refresh();_save_game()
+	revision+=1;_rebuild_pieces();_open_match();_save_game()
 func _claim_draw()->void:
 	if not thinking and game_result=="" and game.claimable():game_result="Draw · claimed";revision+=1;_refresh();_save_game()
 func _save_game()->void:
-	if puzzle_mode or OS.get_cmdline_user_args().has("--fresh") or OS.get_cmdline_user_args().has("--smoke"):return
+	if not match_started or puzzle_mode or OS.get_cmdline_user_args().has("--fresh") or OS.get_cmdline_user_args().has("--smoke"):return
 	var temp:=SAVE+".tmp"
 	var f:=FileAccess.open(temp,FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"version":1,"moves":moves,"times":times,"clock_history":clock_history,"limit":time_limit,"increment":increment,"vs_ai":vs_ai,"difficulty":ai_depth,"result":game_result}))
+		f.store_string(JSON.stringify({"version":2,"started":true,"moves":moves,"times":times,"clock_history":clock_history,"limit":time_limit,"increment":increment,"vs_ai":vs_ai,"difficulty":ai_depth,"result":game_result}))
 		f.flush();f.close()
 		DirAccess.rename_absolute(ProjectSettings.globalize_path(temp),ProjectSettings.globalize_path(SAVE))
 func _load_game()->void:
@@ -744,7 +847,9 @@ func _load_game()->void:
 	var f:=FileAccess.open(SAVE,FileAccess.READ)
 	if not f or f.get_length()>50000:return
 	var obj=JSON.parse_string(f.get_as_text())
-	if not obj is Dictionary or obj.get("version")!=1 or not obj.get("moves") is Array or obj["moves"].size()>1000:return
+	if not obj is Dictionary or not obj.get("moves") is Array or obj["moves"].size()>1000:return
+	var version:Variant=obj.get("version")
+	if not (version is int or version is float) or (version!=1 and version!=2):return
 	var p=Chess.new();var log_:Array[String]=[];var san_log:Array[String]=[]
 	for st in obj["moves"]:
 		if not st is String:return
@@ -754,12 +859,18 @@ func _load_game()->void:
 		if found.is_empty():return
 		san_log.append(p.san(found));p._apply(found,true);log_.append(st)
 	var limits:=[0,180,600,1800]
-	if not int(obj.get("limit",0)) in limits:return
+	var raw_limit:Variant=obj.get("limit")
+	if not (raw_limit is int or raw_limit is float) or not is_finite(float(raw_limit)) or raw_limit!=int(raw_limit) or not int(raw_limit) in limits:return
 	var tt=obj.get("times")
 	if not tt is Array or tt.size()!=2:return
 	for x in tt:
 		if x is not float and x is not int:return
-		if x<0 or x>86400:return
+		if not is_finite(float(x)) or x<0 or x>86400:return
+	# Old versions auto-saved an untouched board on startup; do not call
+	# it a real match. Version 2 records an explicit start, including zero moves.
+	if version==1 and log_.is_empty():return
+	if version==2 and obj.get("started")!=true:return
+	match_started=true
 	game=p;moves=log_;notation=san_log;times=[float(tt[0]),float(tt[1])]
 	clock_history.clear()
 	var ch=obj.get("clock_history",[])
@@ -770,9 +881,12 @@ func _load_game()->void:
 	if clock_history.size()!=moves.size():
 		clock_history.clear()
 		for i in range(moves.size()):clock_history.append(times.duplicate())
-	ai_depth=clampi(int(obj.get("difficulty",2)),1,3);difficulty_selector.select(ai_depth-1)
+	var raw_difficulty:Variant=obj.get("difficulty",2)
+	ai_depth=clampi(int(raw_difficulty),1,3) if (raw_difficulty is int or raw_difficulty is float) and is_finite(float(raw_difficulty)) else 2
+	difficulty_selector.select(ai_depth-1)
 	time_limit=int(obj["limit"]);increment=2 if time_limit==180 else 0
-	vs_ai=bool(obj.get("vs_ai",true))
+	var stored_mode:Variant=obj.get("vs_ai",true)
+	vs_ai=stored_mode if stored_mode is bool else true
 	preset_selector.select(0 if time_limit==600 else 1 if time_limit==180 else 2 if time_limit==1800 else 3)
 	var st:String=game.status()
 	if st not in ["Playing","Check"]:game_result=st
@@ -788,11 +902,12 @@ func _load_puzzles()->void:
 		var data=JSON.parse_string(log.get_as_text())
 		if data is Dictionary:solved_ids=data
 func _toggle_puzzles()->void:
-	if thinking or puzzle_pack.is_empty():return
+	if (thinking and not at_home) or puzzle_pack.is_empty():return
 	if puzzle_mode:_leave_puzzle();return
-	_save_game()
+	_settle_clock();_save_game()
+	puzzle_from_home=at_home
 	match_state={"game":game,"moves":moves.duplicate(),"notation":notation.duplicate(),"clock_history":clock_history.duplicate(true),"redo_moves":redo_moves.duplicate(),"redo_clock":redo_clock.duplicate(true),"times":times.duplicate(),"limit":time_limit,"increment":increment,"vs_ai":vs_ai,"result":game_result}
-	puzzle_mode=true;time_limit=0;vs_ai=false;settings_panel.hide();_start_puzzle(puzzle_cursor)
+	puzzle_mode=true;time_limit=0;vs_ai=false;settings_panel.hide();_start_puzzle(puzzle_cursor);_open_match()
 func _puzzle_theme(i:int)->void:
 	var theme:String=["mateIn1","mateIn2","fork","pin","skewer"][i]
 	for j in range(puzzle_pack.size()):
@@ -830,15 +945,21 @@ func _leave_puzzle()->void:
 	clock_history.assign(match_state["clock_history"]);redo_moves.assign(match_state["redo_moves"]);redo_clock.assign(match_state["redo_clock"])
 	times=match_state["times"];time_limit=match_state["limit"];increment=match_state["increment"];vs_ai=match_state["vs_ai"];game_result=match_state["result"]
 	match_state.clear();selected=-1;selected_moves=[];puzzle_message="";revision+=1
-	pending_promotion.clear();promo_panel.hide();settings_panel.hide();_rebuild_pieces();_refresh();_maybe_ai()
+	pending_promotion.clear();promo_panel.hide();settings_panel.hide();_rebuild_pieces()
+	if puzzle_from_home:_show_home()
+	else:_open_match();_maybe_ai()
+	puzzle_from_home=false
 func _notification(what:int)->void:
-	if what==NOTIFICATION_APPLICATION_PAUSED:suspended=true;_save_game()
-	if what==NOTIFICATION_APPLICATION_RESUMED:suspended=false;_maybe_ai()
+	if what==NOTIFICATION_APPLICATION_PAUSED:
+		_settle_clock();suspended=true;last_tick_ms=-1;revision+=1;_save_game()
+	if what==NOTIFICATION_APPLICATION_RESUMED:
+		suspended=false;last_tick_ms=Time.get_ticks_msec();_maybe_ai()
+		if is_instance_valid(ui):_layout_portrait()
 func _exit_tree()->void:
 	if worker!=null and worker.is_started():worker.wait_to_finish()
 func _smoke()->void:
 	# Executed through actual scene startup, including all real meshes and UI.
-	vs_ai=false;_refresh()
+	vs_ai=false;_new_match()
 	assert(board_nodes.size()==32)
 	assert(imported_meshes==12)
 	_click_square(Chess.parse_square("e2"));assert(selected_moves.size()==2)

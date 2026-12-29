@@ -1,5 +1,12 @@
-# Royal Chess 3D — public preview 0.3.2
+# Royal Chess 3D — public preview 0.4.0
 Royal Chess 3D is a local-only Android chess project inspired by the supplied Indian Royal Court visual references. This is a playable engineering preview, not the final professional art or commercial release.
+
+## What's new in 0.4.0
+- A new portrait home screen with Play AI, Two players, Puzzles, Settings and an honest Continue/View last match action. Starting a new match explicitly confirms replacement of an existing match.
+- The clock waits on Home and in background, uses monotonic foreground elapsed time rather than render-frame delta, and discards stale engine results when leaving play. Existing played v1 saves migrate; empty automatic saves are not misrepresented as started matches.
+- Graphics quality persists independently of the match and the loading overlay no longer holds the ready game for an extra second. Android safe-area handling uses the actual visible window intersection; real cutout and gesture navigation testing is still required.
+- Same Tactical preview Android package; signed with the corresponding preview key when building official artifacts. The earlier original package stays separate.
+- See [QUALITY.md](QUALITY.md) for the iterative acceptance plan.
 
 ## What's new in 0.3.2
 - In Tactical (top) view, every figure carries a glowing camera-facing chess silhouette above its own head. Ivory uses warm gold, Bronze uses cool blue; the six distinct silhouettes are visible on either color of square.
@@ -37,6 +44,8 @@ godot --headless --path . --script res://tests/test_workflows.gd -- --fresh
 godot --headless --path . --script res://tests/test_input.gd -- --fresh
 godot --headless --path . --script res://tests/test_portrait.gd -- --fresh
 godot --headless --path . --script res://tests/test_symbols.gd -- --fresh
+# Use isolated user data for the save migration test.
+XDG_DATA_HOME="$(mktemp -d /tmp/royal-home-test-data.XXXXXX)" godot --headless --path . --script res://tests/test_home.gd -- --isolated-home-test
 godot --headless --path . -- --smoke
 godot --headless --path . --script res://tests/test_stockfish.gd -- /absolute/path/to/verified/stockfish19
 ```
