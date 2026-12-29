@@ -144,6 +144,18 @@ var match_revision:=1
 var match_started_at:=""
 var match_mode:="unknown"
 var archive_error:=""
+var save_error:=""
+var result_warning:Label
+var history_screen:PanelContainer
+var history_rows:VBoxContainer
+var history_status:Label
+var history_scroll:ScrollContainer
+var pgn_dialog:AcceptDialog
+var pgn_text:TextEdit
+var pgn_status:Label
+var discard_dialog:ConfirmationDialog
+var new_match_export:Button
+var warned_replace_identity:=""
 var puzzle_from_home:=false
 var last_tick_ms:=-1
 var requested_ai:=true
@@ -516,6 +528,7 @@ func _build_ui()->void:
 	for child in navigation.get_children():child.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var review_actions:=HBoxContainer.new();review_dock.add_child(review_actions)
 	review_camera=_button(review_actions,["Court","Tactical","South"][camera_index],_cycle_camera)
+	_button(review_actions,"PGN / Copy",_show_review_pgn)
 	_button(review_actions,"Home",_go_home)
 	for child in review_actions.get_children():child.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	review_panel.hide()
@@ -525,9 +538,14 @@ func _build_ui()->void:
 	var rd:=VBoxContainer.new();rd.alignment=BoxContainer.ALIGNMENT_CENTER;rd.add_theme_constant_override("separation",7);result_panel.add_child(rd)
 	result_heading=_label(rd,"MATCH COMPLETE",23,Color("#f0d19a"));result_heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_heading.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	result_detail=_label(rd,"",20,Color("#d8e2cf"));result_detail.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_detail.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	result_warning=_label(rd,"",18,Color("#f5bd83"));result_warning.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;result_warning.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;result_warning.hide()
 	var ra:=HBoxContainer.new();ra.add_theme_constant_override("separation",8);rd.add_child(ra)
-	result_review=_button(ra,"Review",_open_review);result_rematch=_button(ra,"Rematch",_request_same_mode)
+	result_review=_button(ra,"Review",_open_review)
+	_button(ra,"Copy PGN",_show_current_pgn)
+	result_rematch=_button(ra,"Rematch",_request_same_mode)
 	result_takeback=_button(ra,"Take back",_undo);result_home=_button(ra,"Home",_go_home)
+	for child in ra.get_children():
+		child.add_theme_font_size_override("font_size",19)
 	result_review.add_theme_stylebox_override("normal",_panel_style(Color("#d9b169"),Color("#f3d594"),10))
 	result_review.add_theme_color_override("font_color",Color("#251b0d"))
 	for child in ra.get_children():child.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -572,10 +590,21 @@ func _build_ui()->void:
 	promo_panel.hide()
 	home=HomeScreen.new();ui.add_child(home);ui.move_child(home,0)
 	home.play_ai.connect(_request_new_match.bind(true));home.play_local.connect(_request_new_match.bind(false))
-	home.continue_match.connect(_continue_match);home.puzzles.connect(_toggle_puzzles);home.settings.connect(_toggle_settings)
-	new_match_dialog=ConfirmationDialog.new();new_match_dialog.title="Start a new match?"
+	home.continue_match.connect(_continue_match);home.puzzles.connect(_toggle_puzzles);home.settings.connect(_toggle_settings);home.history.connect(_show_history)
+	_build_history_ui()
+	new_match_dialog=ConfirmationDialog.new();new_match_dialog.title="Start a new match?";new_match_dialog.dialog_autowrap=true
 	new_match_dialog.dialog_text="This replaces the current saved match. Your puzzle progress is kept."
 	new_match_dialog.ok_button_text="Start new";new_match_dialog.confirmed.connect(_start_requested_match);ui.add_child(new_match_dialog)
+	new_match_export=new_match_dialog.add_button("Export PGN",true,"export");new_match_dialog.custom_action.connect(func(_action:String):new_match_dialog.hide();warned_replace_identity="";_show_current_pgn())
+	new_match_dialog.canceled.connect(func():warned_replace_identity="")
+	discard_dialog=ConfirmationDialog.new();discard_dialog.title="Take back this result?";discard_dialog.dialog_autowrap=true
+	discard_dialog.ok_button_text="Take back anyway";discard_dialog.confirmed.connect(_undo_confirmed);ui.add_child(discard_dialog)
+	discard_dialog.add_button("Export PGN",true,"export");discard_dialog.custom_action.connect(func(_action:String):discard_dialog.hide();_show_current_pgn())
+	pgn_dialog=AcceptDialog.new();pgn_dialog.title="Portable Game Notation";pgn_dialog.ok_button_text="Close";ui.add_child(pgn_dialog)
+	var pg:=VBoxContainer.new();pg.custom_minimum_size=Vector2(560,480);pgn_dialog.add_child(pg)
+	pgn_status=_label(pg,"Select the text or tap Copy PGN.",18,Color("#f4e5c8"));pgn_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	pgn_text=TextEdit.new();pgn_text.add_theme_font_size_override("font_size",22);pgn_text.add_theme_stylebox_override("normal",_panel_style(Color("#0b201b"),Color("#b58b4c"),8));pgn_text.add_theme_color_override("font_color",Color("#f4e5c8"));pgn_text.editable=false;pgn_text.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY;pgn_text.size_flags_vertical=Control.SIZE_EXPAND_FILL;pg.add_child(pgn_text)
+	_button(pg,"Copy PGN",_copy_pgn)
 	ui.resized.connect(_layout_portrait)
 	_layout_portrait()
 func _safe_insets()->Vector4:
@@ -598,6 +627,10 @@ func _layout_portrait()->void:
 		var origin:Vector2=hud_origins[panel]
 		panel.position=origin+Vector2(xoff,extra-insets.w if panel==bottom_panel or panel==review_panel or panel==ivory_card or panel==result_panel else extra*0.5+(insets.y-insets.w)*0.5 if panel==promo_panel or panel==settings_panel else insets.y)
 	if is_instance_valid(home):home.set_safe_area(insets)
+	if is_instance_valid(history_screen):
+		var w:=minf(672.0,ui.size.x-48-insets.x-insets.z)
+		history_screen.position=Vector2((ui.size.x-insets.x-insets.z-w)*0.5+insets.x,24+insets.y)
+		history_screen.size=Vector2(w,ui.size.y-48-insets.y-insets.w)
 	if is_instance_valid(camera):
 		var base_size:=10.1 if camera_index==0 else 9.6
 		camera.size=base_size*maxf(1.0,ui.size.x/720.0)
@@ -607,13 +640,13 @@ func _refresh_home()->void:
 	var move_word:="move" if moves.size()==1 else "moves"
 	var details:="%s  •  %d %s  •  %s to move"%[mode,moves.size(),move_word,"Ivory" if game.side==1 else "Bronze"]
 	if game_result!="":details="%s  •  %s"%[mode,game_result]
-	home.refresh(match_started,game_result!="",details,solved_ids.size(),puzzle_pack.size())
+	home.refresh(match_started,game_result!="",details,solved_ids.size(),puzzle_pack.size(),_persistence_warning())
 func _show_home()->void:
 	at_home=true;last_tick_ms=-1
 	for panel in hud_panels:panel.hide()
-	home.show();_refresh();_layout_portrait()
+	history_screen.hide();home.show();_refresh();_layout_portrait()
 func _open_match()->void:
-	at_home=false;home.hide()
+	at_home=false;home.hide();history_screen.hide()
 	for panel in hud_panels:
 		panel.visible=panel!=settings_panel and panel!=promo_panel and panel!=review_panel and panel!=result_panel
 	last_tick_ms=Time.get_ticks_msec();_layout_portrait();_refresh()
@@ -634,6 +667,88 @@ func _continue_match()->void:
 	if not match_outcome.is_empty():_open_review();return
 	_open_match();_maybe_ai()
 
+func _persistence_warning()->String:
+	var warnings:=PackedStringArray()
+	if save_error!="":warnings.append("Active save failed")
+	if archive_error!="" and not match_outcome.is_empty():warnings.append("Not in History")
+	return " • ".join(warnings)
+func _refresh_persistence()->void:
+	if not is_instance_valid(result_warning):return
+	var warning:=_persistence_warning()
+	result_warning.text=warning+(" · Export PGN" if warning!="" else "")
+	result_warning.visible=warning!=""
+	if at_home:_refresh_home()
+	elif match_outcome.is_empty() and save_error!="":status_label.text="Active match not saved"
+
+func _build_history_ui()->void:
+	history_screen=PanelContainer.new()
+	history_screen.add_theme_stylebox_override("panel",_panel_style(Color("#0b201b"),Color("#b58b4c"),22));ui.add_child(history_screen)
+	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",14);history_screen.add_child(column)
+	_label(column,"ROYAL CHESS  ·  YOUR GAMES",20,Color("#c9ab78"))
+	_label(column,"Match History",38)
+	history_status=_label(column,"",22,Color("#b8c7b6"));history_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	history_scroll=ScrollContainer.new();history_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;history_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;column.add_child(history_scroll)
+	history_rows=VBoxContainer.new();history_rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL;history_rows.add_theme_constant_override("separation",12);history_scroll.add_child(history_rows)
+	var buttons:=HBoxContainer.new();column.add_child(buttons)
+	_button(buttons,"Refresh",_show_history);_button(buttons,"Home",_close_history)
+	for button in buttons.get_children():button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	history_screen.hide()
+
+func _show_history()->void:
+	if not at_home or reviewing or puzzle_mode:return
+	if archive_error!="" and not match_outcome.is_empty():_archive_finished()
+	settings_panel.hide();home.hide();history_screen.show()
+	for row in history_rows.get_children():history_rows.remove_child(row);row.queue_free()
+	var data:=Archive.load_records()
+	history_scroll.scroll_vertical=0
+	if not data.ok:
+		history_status.text=str(data.error)+". Existing data is retained. Home → View last match may still be available."
+		return
+	var records:Array=data.records
+	if OS.is_debug_build():print("ROYAL history records ",records.size())
+	history_status.text="%d / %d local results · Latest recorded first"%[records.size(),Archive.MAX_RECORDS]
+	if archive_error!="":history_status.text+="\nLast match not archived. "+archive_error+". View it from Home to export."
+	if records.is_empty():
+		_label(history_rows,"Completed matches will appear here.",23,Color("#b8c7b6"))
+	for index in range(records.size()-1,-1,-1):
+		var record:Dictionary=records[index]
+		var mode:String={"ai":"VS AI","local":"TWO PLAYERS","mixed":"MIXED MODE","unknown":"UNKNOWN MODE"}[record.mode]
+		var date:="Date unknown" if record.started_at=="" else str(record.started_at).substr(0,10)+" UTC"
+		var card:=PanelContainer.new();card.add_theme_stylebox_override("panel",_panel_style(Color("#17372b"),Color("#4a6150"),14));history_rows.add_child(card)
+		var stack:=VBoxContainer.new();stack.add_theme_constant_override("separation",5);card.add_child(stack)
+		_label(stack,mode+"  •  "+date,17,Color("#c9ab78"))
+		var title:=_label(stack,Outcome.label(record.outcome),24);title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		_label(stack,"%d half-moves  •  Revision %d"%[record.moves.size(),int(record.revision)],18,Color("#b8c7b6"))
+		var review:=_button(stack,"Review match",_select_history_record.bind(record));review.custom_minimum_size.y=82
+	_layout_portrait()
+func _select_history_record(record:Dictionary)->void:
+	if not history_screen.visible:return
+	if not _open_review_record(record):history_status.text="This record could not be validated. It was not changed."
+func _close_history()->void:
+	if not at_home:return
+	history_screen.hide();home.show();_refresh_home()
+func _show_current_pgn()->void:
+	if match_outcome.is_empty() or puzzle_mode:return
+	_show_pgn(_current_record())
+func _show_review_pgn()->void:
+	if reviewing:_show_pgn(review_record)
+func _show_pgn(record:Dictionary)->void:
+	var pgn:=Record.pgn(record)
+	pgn_text.text=pgn
+	if OS.is_debug_build():print("ROYAL PGN preview bytes ",pgn.to_utf8_buffer().size())
+	pgn_status.text="Select text or tap Copy PGN." if pgn!="" else "This record could not be validated for export."
+	pgn_dialog.popup_centered(Vector2i(620,635))
+func _copy_pgn()->void:
+	if pgn_text.text.is_empty():return
+	if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+		DisplayServer.clipboard_set(pgn_text.text)
+		if OS.is_debug_build():print("ROYAL PGN copy requested")
+		pgn_status.text="Copy requested. You can also select the text below."
+	else:
+		pgn_text.select_all()
+		if OS.is_debug_build():print("ROYAL PGN selectable fallback")
+		pgn_status.text="Clipboard unavailable. Use the selected text to copy manually."
+
 func _current_record()->Dictionary:
 	return Record.make(match_id,match_revision,match_started_at,match_mode,moves,times,time_limit,match_outcome)
 
@@ -641,6 +756,7 @@ func _archive_finished()->void:
 	if not match_started or puzzle_mode or reviewing or match_outcome.is_empty() or OS.get_cmdline_user_args().has("--fresh") or OS.get_cmdline_user_args().has("--smoke"):return
 	var saved:=Archive.append(_current_record())
 	archive_error="" if saved.ok else str(saved.get("error","History not saved"))
+	_refresh_persistence()
 
 func _open_review()->void:
 	if not match_started or puzzle_mode or match_outcome.is_empty() or reviewing:return
@@ -657,7 +773,7 @@ func _open_review_record(record:Dictionary)->bool:
 	review_moves.assign(review_record.moves);review_notation.assign(opened.notation)
 	review_ply=review_moves.size();reviewing=true;revision+=1;last_tick_ms=-1
 	if OS.is_debug_build():print("ROYAL review opened ",review_ply)
-	at_home=false;home.hide();_selection(-1);pending_promotion.clear()
+	at_home=false;home.hide();history_screen.hide();_selection(-1);pending_promotion.clear()
 	for panel in hud_panels:panel.visible=panel!=bottom_panel and panel!=settings_panel and panel!=promo_panel and panel!=result_panel
 	_seek_review(review_ply);_layout_portrait();return true
 
@@ -690,15 +806,33 @@ func _request_new_match(mode:bool)->void:
 	if reviewing:return
 	requested_ai=mode;requested_limit=time_limit;requested_increment=increment
 	if match_started:
-		new_match_dialog.popup_centered(Vector2i(600,260))
+		_confirm_new_match()
 	else:_start_requested_match()
+func _confirm_new_match()->void:
+	# Retry only on deliberate replacement request, not on every frame.
+	if not match_outcome.is_empty():_archive_finished()
+	var unsafe:=not match_outcome.is_empty() and archive_error!=""
+	warned_replace_identity=Record.identity(_current_record()) if unsafe else ""
+	new_match_dialog.get_cancel_button().text="Keep match"
+	new_match_export.visible=not match_outcome.is_empty()
+	new_match_dialog.dialog_text=("This result is not in History. "+archive_error+". Export its PGN first, or explicitly replace it." if unsafe else "This replaces the current saved match. Your puzzle progress is kept.")
+	new_match_dialog.ok_button_text="Replace anyway" if unsafe else "Start new"
+	new_match_dialog.popup_centered(Vector2i(620,310))
+
 func _start_requested_match()->void:
 	if reviewing:return
+	# A clock can expire while the normal replacement confirmation is open.
+	# Do not use that earlier confirmation for an unarchived new result.
+	_settle_clock()
+	if not match_outcome.is_empty() and archive_error!="" and warned_replace_identity!=Record.identity(_current_record()):
+		_confirm_new_match()
+		return
+	warned_replace_identity=""
 	vs_ai=requested_ai;time_limit=requested_limit;increment=requested_increment
 	preset_selector.select(0 if time_limit==600 else 1 if time_limit==180 else 2 if time_limit==1800 else 3)
 	_new_match()
 func _toggle_settings()->void:
-	if reviewing:return
+	if reviewing or history_screen.visible:return
 	settings_panel.visible=not settings_panel.visible
 func _show_credits()->void:
 	credits_dialog.popup_centered(Vector2i(640,360))
@@ -893,8 +1027,9 @@ func _refresh()->void:
 		if result_panel.visible:
 			result_heading.text="MATCH COMPLETE  ·  "+("IVORY VICTORY" if match_outcome.get("winner")==1 else "BRONZE VICTORY" if match_outcome.get("winner")==-1 else "DRAW" if match_outcome.get("reason")!="unknown_timeout" else "RESULT UNAVAILABLE")
 			result_detail.text=game_result;result_takeback.disabled=moves.is_empty() or thinking
+			_refresh_persistence()
 	turn_label.text=("Ivory" if game.side==1 else "Bronze")+(" in check" if game.in_check(game.side) else " to move") if game_result=="" else "Match ended"
-	status_label.text=game_result if game_result!="" else "Local AI thinking…" if thinking else status_hint if status_hint!="" else game.status()
+	status_label.text=game_result if game_result!="" else "Active match not saved" if save_error!="" else "Local AI thinking…" if thinking else status_hint if status_hint!="" else game.status()
 	mode_button.text="Mode · Vs local AI" if vs_ai else "Mode · Two players"
 	undo_button.disabled=moves.is_empty() or thinking
 	redo_button.disabled=redo_moves.is_empty() or thinking
@@ -977,7 +1112,11 @@ func _analysis()->void:
 	if not puzzle_mode and not thinking and game_result=="":_search("analysis")
 func _unhandled_key_input(event:InputEvent)->void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:return
+	if new_match_dialog.visible or discard_dialog.visible or pgn_dialog.visible:return
 	if at_home and event.keycode!=KEY_ESCAPE:return
+	if history_screen.visible:
+		if event.keycode==KEY_ESCAPE:_close_history()
+		return
 	if reviewing:
 		match event.keycode:
 			KEY_ESCAPE:_go_home()
@@ -1010,6 +1149,15 @@ func _hint()->void:
 func _undo()->void:
 	if reviewing or at_home or thinking or moves.is_empty():return
 	_settle_clock()
+	if not match_outcome.is_empty():
+		_archive_finished()
+		if archive_error!="":
+			discard_dialog.dialog_text="This result is not in History. "+archive_error+". Export PGN first or take back anyway."
+			discard_dialog.popup_centered(Vector2i(620,310));return
+	_undo_confirmed()
+func _undo_confirmed()->void:
+	if reviewing or at_home or thinking or moves.is_empty():return
+	archive_error=""
 	if not match_outcome.is_empty():match_revision+=1
 	var count:=2 if vs_ai and moves.size()>=2 and game.side==1 else 1
 	for i in range(count):
@@ -1049,7 +1197,7 @@ func _preset(index:int)->void:
 	requested_ai=vs_ai;requested_limit=[600,180,1800,0][index];requested_increment=2 if index==1 else 0
 	if match_started:
 		preset_selector.select(0 if time_limit==600 else 1 if time_limit==180 else 2 if time_limit==1800 else 3)
-		new_match_dialog.popup_centered(Vector2i(600,260))
+		_confirm_new_match()
 	else:
 		# Choose the next game's time control without starting a clock on Home.
 		time_limit=requested_limit;increment=requested_increment
@@ -1058,6 +1206,7 @@ func _new_match()->void:
 	if reviewing:return
 	if puzzle_mode:_leave_puzzle();return
 	match_started=true
+	archive_error="";save_error=""
 	match_id=Record.new_id();match_revision=1;match_started_at=Time.get_datetime_string_from_system(true);match_mode="ai" if vs_ai else "local"
 	game=Chess.new();moves.clear();notation.clear();clock_history.clear();redo_moves.clear();redo_clock.clear();status_hint="";times=[float(time_limit),float(time_limit)];_set_match_outcome({});selected=-1;selected_moves=[];pending_promotion.clear();promo_panel.hide()
 	revision+=1;_rebuild_pieces();_open_match();_save_game()
@@ -1067,12 +1216,20 @@ func _claim_draw()->void:
 	if not at_home and not puzzle_mode and not thinking and game_result=="" and game.claimable():_set_match_outcome({"reason":"claimed_draw","winner":0});revision+=1;_refresh();_save_game();_archive_finished()
 func _save_game()->void:
 	if reviewing or not match_started or puzzle_mode or OS.get_cmdline_user_args().has("--fresh") or OS.get_cmdline_user_args().has("--smoke"):return
-	var temp:=SAVE+".tmp"
-	var f:=FileAccess.open(temp,FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify({"version":4,"started":true,"match_id":match_id,"match_revision":match_revision,"started_at":match_started_at,"match_mode":match_mode,"outcome":match_outcome,"moves":moves,"times":times,"clock_history":clock_history,"limit":time_limit,"increment":increment,"vs_ai":vs_ai,"difficulty":ai_depth,"result":game_result},"",true,true))
-		f.flush();f.close()
-		DirAccess.rename_absolute(ProjectSettings.globalize_path(temp),ProjectSettings.globalize_path(SAVE))
+	var prior_error:=save_error
+	var encoded:=JSON.stringify({"version":4,"started":true,"match_id":match_id,"match_revision":match_revision,"started_at":match_started_at,"match_mode":match_mode,"outcome":match_outcome,"moves":moves,"times":times,"clock_history":clock_history,"limit":time_limit,"increment":increment,"vs_ai":vs_ai,"difficulty":ai_depth,"result":game_result},"",true,true)
+	save_error=""
+	if moves.size()>1000 or encoded.to_utf8_buffer().size()>128*1024:save_error="Match exceeds save limit"
+	else:
+		var temp:=SAVE+".tmp"
+		var f:=FileAccess.open(temp,FileAccess.WRITE)
+		if not f:save_error="Cannot write match"
+		else:
+			f.store_string(encoded);f.flush();var error:=f.get_error();f.close()
+			if error!=OK:save_error="Cannot finish match write"
+			elif DirAccess.rename_absolute(ProjectSettings.globalize_path(temp),ProjectSettings.globalize_path(SAVE))!=OK:save_error="Cannot commit match"
+	_refresh_persistence()
+	if prior_error!="" and save_error=="":_refresh()
 func _load_game()->void:
 	if not FileAccess.file_exists(SAVE):return
 	var f:=FileAccess.open(SAVE,FileAccess.READ)

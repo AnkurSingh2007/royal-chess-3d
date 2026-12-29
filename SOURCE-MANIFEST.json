@@ -6,13 +6,13 @@
   },
   {
     "path": "QUALITY.md",
-    "bytes": 2919,
-    "sha256": "09a82aa212429e1abe2fbd323ac2fe0d11150ba5ea10c2329b693e604fd81886"
+    "bytes": 3185,
+    "sha256": "dcfd6d482762af07638bc664db88370afc77d8a14ec978a79f82c92e3bde7e91"
   },
   {
     "path": "README.md",
-    "bytes": 10036,
-    "sha256": "6b1b0f9bbd4e5496be0cca185dc49b4b66c877311c6b73de3857cbb911856ebb"
+    "bytes": 10584,
+    "sha256": "a874f14a58ab94b433e03874a76f0c54dadce1856b3f76c39a05c77d47029629"
   },
   {
     "path": "addons/royal_engine/plugin.cfg",
@@ -417,7 +417,7 @@
   {
     "path": "export_presets.cfg",
     "bytes": 3032,
-    "sha256": "1c451e48ced4c3ef1e425732084d8431a1581b3ed84b4421f93998252e08e73f"
+    "sha256": "fce8fc14faaf4c5d7103e26346a4507649024511c02c2d1adedcc0bd83583e46"
   },
   {
     "path": "main.tscn",
@@ -451,8 +451,8 @@
   },
   {
     "path": "scripts/home.gd",
-    "bytes": 5581,
-    "sha256": "d3535d33c21d7e712255720d776ebfd6d9f114c47be05d664eab3c97cb0dad71"
+    "bytes": 5978,
+    "sha256": "2ab70cab36381eaff6f4c42d5720e1b7b20face1021c237cf5726c48d8b11543"
   },
   {
     "path": "scripts/home.gd.uid",
@@ -461,8 +461,8 @@
   },
   {
     "path": "scripts/main.gd",
-    "bytes": 68680,
-    "sha256": "324bc81b9f9b28d0919be8f0b427f44f042b0f0117a07ad416ea0a4533b8e266"
+    "bytes": 78489,
+    "sha256": "167f42b01f3d7e0887351c1364d44e555dba8bd8363f12c2cd48dd2a1b84b05c"
   },
   {
     "path": "scripts/main.gd.uid",
@@ -471,8 +471,8 @@
   },
   {
     "path": "scripts/match_archive.gd",
-    "bytes": 2814,
-    "sha256": "df267094e8942c43d79a98217fe5c763af48003a9864786ca458f8af0863023b"
+    "bytes": 2943,
+    "sha256": "c230dfe8958b8b50a4ed93473f2f50a63e11c7e7faca8e1977bb1f074ff194ce"
   },
   {
     "path": "scripts/match_archive.gd.uid",
@@ -610,6 +610,16 @@
     "sha256": "1c4703381dcc85c5ae6a0d3a41e362c25fa4d6c46172410eac2b522ae3fc7c06"
   },
   {
+    "path": "tests/test_history_ui.gd",
+    "bytes": 8242,
+    "sha256": "3ce4bf7ab147a9d53811844e70bb2c0fad0dd289d16ed3459aa5322e87910055"
+  },
+  {
+    "path": "tests/test_history_ui.gd.uid",
+    "bytes": 20,
+    "sha256": "690a1eecb57354f8c1a4ae6f54abc20de7628dee0d1c9b34e092853f6c387aa3"
+  },
+  {
     "path": "tests/test_home.gd",
     "bytes": 5269,
     "sha256": "8b1987a32f18e2bc5db081807e765cf14009242745f47dec7eac4d7b13f38952"
@@ -711,8 +721,8 @@
   },
   {
     "path": "tests/web_portrait_qa.py",
-    "bytes": 4460,
-    "sha256": "ec98f652d63eb023dc762ab2569dfa48e4b955b5096f2dd733e8bdc3d68bc232"
+    "bytes": 5390,
+    "sha256": "2aa6fc1ac62961e9b7c6e2aefc992ec42277f07019024b09cc6faddc0e1a89f4"
   },
   {
     "path": "tests/web_qa.py",

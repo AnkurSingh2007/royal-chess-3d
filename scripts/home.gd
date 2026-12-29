@@ -6,11 +6,13 @@ signal play_local
 signal continue_match
 signal puzzles
 signal settings
+signal history
 var resume_button:Button
 var resume_caption:Label
 var header:PanelContainer
 var dock:PanelContainer
 var progress_label:Label
+var persistence_label:Label
 var hero:VBoxContainer
 var safe_insets:=Vector4.ZERO
 func _style(bg:Color,edge:Color,radius:int=18)->StyleBoxFlat:
@@ -46,14 +48,18 @@ func _ready()->void:
 	var label:=_label(title,"CHOOSE YOUR GAME",21,Color("#e9cd94"));label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	progress_label=_label(title,"600 puzzles",16,Color("#a8bd9f"))
 	resume_caption=_label(body,"",17,Color("#b4c9ae"));resume_caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	persistence_label=_label(body,"",18,Color("#f5bd83"));persistence_label.hide()
 	resume_button=_button(body,"Continue match",func():continue_match.emit(),true)
 	var modes:=HBoxContainer.new();modes.add_theme_constant_override("separation",10);body.add_child(modes)
 	_button(modes,"Play AI",func():play_ai.emit(),true);_button(modes,"Two players",func():play_local.emit())
 	var lower:=HBoxContainer.new();lower.add_theme_constant_override("separation",10);body.add_child(lower)
-	_button(lower,"Puzzles",func():puzzles.emit());_button(lower,"Settings",func():settings.emit())
+	_button(lower,"Puzzles",func():puzzles.emit());_button(lower,"History",func():history.emit());_button(lower,"Settings",func():settings.emit())
 	resized.connect(_relayout);_relayout()
-func refresh(started:bool,finished:bool,info:String,solved:int,total:int)->void:
+func refresh(started:bool,finished:bool,info:String,solved:int,total:int,warning:String="")->void:
 	resume_caption.text=info
+	persistence_label.text=warning+(" · View last match to export PGN" if finished and warning!="" else "")
+	persistence_label.visible=warning!=""
+	persistence_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	resume_caption.visible=started;resume_button.visible=started
 	resume_button.text="View last match" if finished else "Continue match"
 	progress_label.text="%d / %d puzzles"%[solved,total]

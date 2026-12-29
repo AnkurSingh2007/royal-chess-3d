@@ -7,6 +7,7 @@ const MAX_RECORDS=200
 const MAX_BYTES=4*1024*1024
 
 static func load_records(path:String=PATH)->Dictionary:
+	if DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(path)):return {"ok":false,"error":"History path is not a file"}
 	if not FileAccess.file_exists(path):return {"ok":true,"records":[]}
 	var f:=FileAccess.open(path,FileAccess.READ)
 	if not f or f.get_length()>MAX_BYTES:return {"ok":false,"error":"History unreadable or too large"}

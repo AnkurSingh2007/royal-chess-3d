@@ -77,7 +77,7 @@ try:
             assert "ROYAL played " + move in logs, logs
         shot("result-390")
         # The results row sits inside the bottom dock centered vertically.
-        page.touchscreen.tap(62, 799)
+        page.touchscreen.tap(48, 799)
         page.wait_for_timeout(1800)
         shot("review-final-390")
         assert "ROYAL review opened 4" in logs, logs
@@ -87,9 +87,26 @@ try:
         page.set_viewport_size({"width":360,"height":800})
         page.wait_for_timeout(1500)
         shot("review-first-360")
-        page.touchscreen.tap(307, 759)  # Home in review's second row
+        page.touchscreen.tap(307, 759)  # Home in review's third action
         page.wait_for_timeout(1500)
         shot("home-result-360")
+        page.touchscreen.tap(180, 758)  # History in the lower Home row
+        page.wait_for_timeout(1500)
+        shot("history-360")
+        assert "ROYAL history records 1" in logs, logs
+        page.touchscreen.tap(180, 169)  # Review the one archived result
+        page.wait_for_timeout(1500)
+        assert logs.count("ROYAL review opened 4") == 2, logs
+        shot("history-review-360")
+        page.touchscreen.tap(180, 759)  # PGN / Copy in replay
+        page.wait_for_timeout(1200)
+        shot("pgn-360")
+        assert any("ROYAL PGN preview bytes" in x for x in logs), logs
+        # Copy is separate from opening the PGN preview. The browser may
+        # block clipboard writing, so the selectable text remains available.
+        page.touchscreen.tap(180, 535)
+        page.wait_for_timeout(1000)
+        assert any("ROYAL PGN copy requested" in x or "ROYAL PGN selectable fallback" in x for x in logs), logs
         assert not any("SCRIPT ERROR" in x or "PAGE ERROR" in x or "Shader compilation failed" in x for x in logs), logs
         assert page.evaluate("crossOriginIsolated")
         browser.close()
