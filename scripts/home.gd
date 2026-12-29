@@ -23,12 +23,12 @@ func _label(parent:Node,body:String,sz:int,tint:Color=Color("#f7e7c9"))->Label:
 	var l:=Label.new();l.text=body;l.add_theme_font_size_override("font_size",sz);l.add_theme_color_override("font_color",tint);l.mouse_filter=Control.MOUSE_FILTER_IGNORE;parent.add_child(l);return l
 func _button(parent:Node,body:String,action:Callable,primary:=false)->Button:
 	var b:=Button.new();b.text=body;b.focus_mode=Control.FOCUS_NONE;b.custom_minimum_size=Vector2(0,83);b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	b.add_theme_font_size_override("font_size",24)
+	b.add_theme_font_size_override("font_size",28)
 	var ink:=Color("#21180c") if primary else Color("#f4e5c6")
 	b.add_theme_color_override("font_color",ink);b.add_theme_color_override("font_hover_color",ink);b.add_theme_color_override("font_pressed_color",ink)
-	b.add_theme_stylebox_override("normal",_style(Color("#dfb66c") if primary else Color("#19392f"),Color("#f0ce8c") if primary else Color("#876b41"),14))
-	b.add_theme_stylebox_override("hover",_style(Color("#f4d494") if primary else Color("#2a5142"),Color("#f1d396"),14))
-	b.add_theme_stylebox_override("pressed",_style(Color("#c99449") if primary else Color("#37594a"),Color("#f1d396"),14))
+	b.add_theme_stylebox_override("normal",_style(Color("#dfb66c") if primary else Color("#19392f"),Color("#f0ce8c") if primary else Color("#876b41"),26))
+	b.add_theme_stylebox_override("hover",_style(Color("#f4d494") if primary else Color("#2a5142"),Color("#f1d396"),26))
+	b.add_theme_stylebox_override("pressed",_style(Color("#c99449") if primary else Color("#37594a"),Color("#f1d396"),26))
 	b.pressed.connect(action);parent.add_child(b);return b
 func _ready()->void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);mouse_filter=Control.MOUSE_FILTER_IGNORE

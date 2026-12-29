@@ -12,6 +12,7 @@ const HomeScreen=preload("res://scripts/home.gd")
 const Outcome=preload("res://scripts/match_outcome.gd")
 const Record=preload("res://scripts/match_record.gd")
 const Archive=preload("res://scripts/match_archive.gd")
+const Modal=preload("res://scripts/royal_modal.gd")
 var game=Chess.new()
 var board_nodes:Dictionary={}
 var tile_nodes:Dictionary={}
@@ -22,6 +23,8 @@ var ui:Control
 var hud_panels:Array[Control]=[]
 var hud_origins:Dictionary={}
 var bottom_panel:PanelContainer
+var match_header:PanelContainer
+var menu_button:Button
 var ivory_card:PanelContainer
 var bronze_card:PanelContainer
 var ivory_role:Label
@@ -66,8 +69,16 @@ var promo_panel:PanelContainer
 var promo_buttons:Dictionary={}
 var debug_label:Label
 var settings_panel:PanelContainer
-var analysis_dialog:AcceptDialog
-var help_dialog:AcceptDialog
+var settings_overlay:ColorRect
+var settings_scroll:ScrollContainer
+var settings_title:Label
+var settings_subtitle:Label
+var settings_sections:Array[VBoxContainer]=[]
+var settings_tabs:Array[Button]=[]
+var selected_settings_tab:=0
+var return_to_settings:=false
+var analysis_dialog:RoyalModal
+var help_dialog:RoyalModal
 var analysis_button:Button
 var difficulty_selector:OptionButton
 var ai_depth:=2
@@ -84,6 +95,7 @@ var solved_ids:Dictionary={}
 var match_state:Dictionary={}
 var puzzle_message:=""
 var engine_error:=""
+var engine_probe_reason:=""
 var notation:Array[String]=[]
 var clock_history:Array[Array]=[]
 var redo_clock:Array[Array]=[]
@@ -142,7 +154,7 @@ var loading_status:Label
 var camera_initialized:=false
 var last_clock_text:=["",""]
 var home:Control
-var new_match_dialog:ConfirmationDialog
+var new_match_dialog:RoyalModal
 var at_home:=true
 var match_started:=false
 var match_id:=""
@@ -170,7 +182,7 @@ var pgn_dialog:ColorRect
 var pgn_body:PanelContainer
 var pgn_text:TextEdit
 var pgn_status:Label
-var discard_dialog:ConfirmationDialog
+var discard_dialog:RoyalModal
 var new_match_export:Button
 var warned_replace_identity:=""
 var render_bench_running:=false
@@ -191,7 +203,8 @@ func _ready()->void:
 	_build_world()
 	_build_ui()
 	_load_puzzles()
-	stockfish_path=Stockfish.packaged_path()
+	var probe:=Stockfish.packaged_probe()
+	stockfish_path=str(probe["path"]);engine_probe_reason=str(probe["reason"]);engine_error=engine_probe_reason
 	if not stockfish_path.is_empty():active_engine="Stockfish 19 · awaiting handshake"
 	if not OS.get_cmdline_user_args().has("--fresh"):_load_game()
 	_rebuild_pieces()
@@ -468,7 +481,7 @@ func _set_camera()->void:
 	var target:=Vector3(0,0.12,0)
 	var destination:Vector3=positions[camera_index]
 	var target_basis:=Basis.looking_at((target-destination).normalized(),Vector3.UP if camera_index!=1 else Vector3(0,0,-1))
-	var desired_size:float=(10.1 if camera_index==0 else 9.6)*maxf(1.0,get_viewport().get_visible_rect().size.x/720.0)
+	var desired_size:float=(9.7 if camera_index==0 else 9.35)*maxf(1.0,get_viewport().get_visible_rect().size.x/720.0)
 	if camera_tween and camera_tween.is_valid():camera_tween.kill()
 	if not camera_initialized or reduced_motion or DisplayServer.get_name()=="headless":
 		camera.position=destination;camera.basis=target_basis;camera.size=desired_size
@@ -510,32 +523,35 @@ func _apply_quality(i:int)->void:
 	# Compatibility renderer uses native resolution; no unsupported SSAO/SSR or renderer switching.
 func _panel_style(bg:Color,border:Color,rounding:int=14)->StyleBoxFlat:
 	var st:=StyleBoxFlat.new();st.bg_color=bg;st.border_color=border
-	st.set_border_width_all(1);st.set_corner_radius_all(rounding)
+	st.set_border_width_all(1);st.set_corner_radius_all(rounding);st.anti_aliasing=true
 	st.content_margin_left=14;st.content_margin_right=14;st.content_margin_top=10;st.content_margin_bottom=10
 	return st
 func _label(parent:Node,text_:String,size_:int,color:Color=Color("#f4e5c8"))->Label:
 	var l:=Label.new();l.text=text_;l.add_theme_font_size_override("font_size",size_);l.add_theme_color_override("font_color",color)
 	l.mouse_filter=Control.MOUSE_FILTER_IGNORE;parent.add_child(l);return l
 func _button(parent:Node,text_:String,callback:Callable)->Button:
-	var b:=Button.new();b.text=text_;b.focus_mode=Control.FOCUS_NONE;b.custom_minimum_size=Vector2(0,82);b.add_theme_font_size_override("font_size",21)
-	b.add_theme_stylebox_override("normal",_panel_style(Color("#263d32"),Color("#7f6537"),8))
-	b.add_theme_stylebox_override("hover",_panel_style(Color("#4c5540"),Color("#d7b06a"),8))
-	b.add_theme_stylebox_override("pressed",_panel_style(Color("#755f37"),Color("#edbd71"),8))
-	b.add_theme_stylebox_override("disabled",_panel_style(Color("#1d2822"),Color("#40453a"),8))
-	b.add_theme_color_override("font_color",Color("#eddfbd"))
+	var b:=Button.new();b.text=text_;b.focus_mode=Control.FOCUS_NONE;b.custom_minimum_size=Vector2(0,82);b.add_theme_font_size_override("font_size",26)
+	var normal:=_panel_style(Color("#24463a"),Color("#78907a"),26);normal.border_width_bottom=3;normal.shadow_color=Color(0,0,0,0.25);normal.shadow_size=3;normal.shadow_offset=Vector2(0,2)
+	b.add_theme_stylebox_override("normal",normal)
+	b.add_theme_stylebox_override("hover",_panel_style(Color("#37584a"),Color("#d7b06a"),24))
+	b.add_theme_stylebox_override("pressed",_panel_style(Color("#745d38"),Color("#edbd71"),24))
+	b.add_theme_stylebox_override("disabled",_panel_style(Color("#1d3028"),Color("#45594c"),24))
+	b.add_theme_color_override("font_color",Color("#f2e7cf"));b.add_theme_color_override("font_disabled_color",Color("#87998d"))
 	parent.add_child(b);b.pressed.connect(callback);return b
+func _action_icon(button:Button,name_:String)->void:
+	button.icon=load("res://assets/ui/"+name_+".svg");button.expand_icon=true;button.add_theme_constant_override("icon_max_width",28);button.add_theme_constant_override("h_separation",7)
 func _ui_panel(rect:Rect2,bg:Color=Color(0.055,0.10,0.08,0.94))->PanelContainer:
 	var p:=PanelContainer.new();p.position=rect.position;p.size=rect.size
-	p.add_theme_stylebox_override("panel",_panel_style(bg,Color("#b58b4c"),10));ui.add_child(p);hud_panels.append(p);hud_origins[p]=rect.position
+	p.add_theme_stylebox_override("panel",_panel_style(bg,Color("#9d8557"),24));ui.add_child(p);hud_panels.append(p);hud_origins[p]=rect.position
 	return p
 func _build_player_card(card:PanelContainer,side_:int)->void:
 	var row:=HBoxContainer.new();row.add_theme_constant_override("separation",12);card.add_child(row)
 	var emblem:=TextureRect.new();emblem.texture=load("res://assets/symbols/%s_king.svg"%("ivory" if side_==1 else "bronze"))
 	emblem.custom_minimum_size=Vector2(55,55);emblem.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;emblem.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;row.add_child(emblem)
 	var info:=VBoxContainer.new();info.size_flags_horizontal=Control.SIZE_EXPAND_FILL;info.add_theme_constant_override("separation",0);row.add_child(info)
-	var role:=_label(info,"IVORY" if side_==1 else "BRONZE",22,Color("#f4e5c8"));role.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-	var state:=_label(info,"Waiting",17,Color("#b8c7b6"));state.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-	var clock:=_label(row,"10:00",38,Color("#f4e5c8"));clock.custom_minimum_size.x=145;clock.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	var role:=_label(info,"IVORY" if side_==1 else "BRONZE",26,Color("#f4e5c8"));role.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	var state:=_label(info,"Waiting",22,Color("#c4d1c6"));state.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	var clock:=_label(row,"10:00",40,Color("#f4e5c8"));clock.custom_minimum_size.x=145;clock.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	if side_==1:ivory_role=role;ivory_state=state;clock_white=clock
 	else:bronze_role=role;bronze_state=state;clock_black=clock
 
@@ -556,8 +572,8 @@ func _refresh_player_cards(final_clocks:bool)->void:
 		var captured:int=16-counts[1 if side_==1 else 0]
 		var phase:="SOLVED" if puzzle_mode and puzzle.solved else "FINAL CLOCK" if final_clocks or game_result!="" else "THINKING" if active and thinking and vs_ai and side_==-1 else "TO MOVE" if active else "WAITING"
 		state.text=phase+("  •  Captured %d"%captured if not puzzle_mode else "  •  %d solved"%solved_ids.size())
-		var style:=_panel_style(Color("#14392c") if active else Color("#0b201b"),Color("#e8bd70") if active else Color("#4a6150"),14)
-		style.border_width_left=4 if active else 1
+		var style:=_panel_style(Color("#14392c") if active else Color("#0b201b"),Color("#e8bd70") if active else Color("#4a6150"),24)
+		style.border_width_left=5 if active else 1;style.shadow_color=Color(0,0,0,0.28);style.shadow_size=5;style.shadow_offset=Vector2(0,3)
 		card.add_theme_stylebox_override("panel",style)
 
 func _build_ui()->void:
@@ -565,26 +581,31 @@ func _build_ui()->void:
 	ui=Control.new();ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);ui.mouse_filter=Control.MOUSE_FILTER_IGNORE;canvas.add_child(ui)
 	# Board-first portrait layout: Bronze above, Ivory below. No heuristic
 	# win bar; engine evaluation is available via the explicitly named Analysis.
-	var center:=_ui_panel(Rect2(18,18,684,76),Color("#0c211b"))
-	var cc:=VBoxContainer.new();cc.add_theme_constant_override("separation",0);center.add_child(cc)
-	match_eyebrow=_label(cc,"ROYAL CHESS  ·  INDIAN COURT",17,Color("#c9ab78"));match_eyebrow.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	turn_label=_label(cc,"Ivory to move",28);turn_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;turn_label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-	bronze_card=_ui_panel(Rect2(18,212,684,88));_build_player_card(bronze_card,-1)
-	ivory_card=_ui_panel(Rect2(18,938,684,88));_build_player_card(ivory_card,1)
-	var bottom:=_ui_panel(Rect2(18,1034,684,228),Color("#0c211b"));bottom_panel=bottom
-	var dock:=VBoxContainer.new();dock.add_theme_constant_override("separation",6);bottom.add_child(dock)
+	match_header=_ui_panel(Rect2(18,18,684,92),Color("#0c211b"))
+	var head:=HBoxContainer.new();head.add_theme_constant_override("separation",14);match_header.add_child(head)
+	var cc:=VBoxContainer.new();cc.size_flags_horizontal=Control.SIZE_EXPAND_FILL;cc.add_theme_constant_override("separation",1);head.add_child(cc)
+	match_eyebrow=_label(cc,"ROYAL CHESS  ·  INDIAN COURT",22,Color("#d6bc85"));match_eyebrow.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	turn_label=_label(cc,"Ivory to move",32);turn_label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	menu_button=_button(head,"Menu",_toggle_settings);menu_button.custom_minimum_size=Vector2(156,70);_action_icon(menu_button,"menu")
+	bronze_card=_ui_panel(Rect2(18,120,684,96));_build_player_card(bronze_card,-1)
+	ivory_card=_ui_panel(Rect2(18,1030,684,96));_build_player_card(ivory_card,1)
+	var bottom:=_ui_panel(Rect2(18,1134,684,128),Color("#0c211b"));bottom_panel=bottom
+	var dock:=VBoxContainer.new();dock.add_theme_constant_override("separation",8);bottom.add_child(dock)
 	var info:=HBoxContainer.new();info.add_theme_constant_override("separation",8);dock.add_child(info)
-	status_label=_label(info,"Playing",19,Color("#e7cd9b"));status_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;status_label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-	history_label=RichTextLabel.new();history_label.bbcode_enabled=false;history_label.fit_content=false;history_label.scroll_active=false;history_label.custom_minimum_size=Vector2(208,30)
-	history_label.add_theme_font_size_override("normal_font_size",19);info.add_child(history_label)
-	var actions:=GridContainer.new();actions.columns=4;actions.add_theme_constant_override("h_separation",9);actions.add_theme_constant_override("v_separation",8);dock.add_child(actions)
-	undo_button=_button(actions,"Undo",_undo);redo_button=_button(actions,"Redo",_redo)
-	hint_button=_button(actions,"Hint",_hint);analysis_button=_button(actions,"Analysis",_analysis);camera_button=_button(actions,"Court",_cycle_camera)
-	claim_button=_button(actions,"Draw",_claim_draw)
+	status_label=_label(info,"Playing",23,Color("#eed4a3"));status_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;status_label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	history_label=RichTextLabel.new();history_label.bbcode_enabled=false;history_label.fit_content=false;history_label.scroll_active=false;history_label.custom_minimum_size=Vector2(184,29)
+	history_label.add_theme_font_size_override("normal_font_size",22);info.add_child(history_label)
+	var actions:=HBoxContainer.new();actions.add_theme_constant_override("separation",9);dock.add_child(actions)
+	undo_button=_button(actions,"Undo",_undo)
+	hint_button=_button(actions,"Hint",_hint)
+	analysis_button=_button(actions,"Analysis",_analysis)
 	next_puzzle_button=_button(actions,"Next",_next_puzzle);next_puzzle_button.hide()
-	_button(actions,"Settings",_toggle_settings)
-	_button(actions,"Home",_go_home)
-	for child in actions.get_children():child.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	camera_button=_button(actions,"Court",_cycle_camera)
+	for child in actions.get_children():
+		child.size_flags_horizontal=Control.SIZE_EXPAND_FILL;child.custom_minimum_size.y=76
+		child.add_theme_font_size_override("font_size",24)
+	for pair in [[undo_button,"undo"],[hint_button,"hint"],[analysis_button,"analysis"],[camera_button,"court"],[next_puzzle_button,"next"]]:_action_icon(pair[0],pair[1])
+	# Redo, draw, home and detailed settings move into the dedicated modal.
 	# Read-only replay has its own dock, never the live move/undo controls.
 	review_panel=_ui_panel(Rect2(18,1034,684,228),Color("#0c211b"))
 	var review_dock:=VBoxContainer.new();review_dock.add_theme_constant_override("separation",5);review_panel.add_child(review_dock)
@@ -616,42 +637,80 @@ func _build_ui()->void:
 	result_takeback=_button(ra,"Take back",_undo);result_home=_button(ra,"Home",_go_home)
 	for child in ra.get_children():
 		child.add_theme_font_size_override("font_size",19)
-	result_review.add_theme_stylebox_override("normal",_panel_style(Color("#d9b169"),Color("#f3d594"),10))
+	result_review.add_theme_stylebox_override("normal",_panel_style(Color("#d9b169"),Color("#f3d594"),26))
 	result_review.add_theme_color_override("font_color",Color("#251b0d"))
 	for child in ra.get_children():child.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	result_panel.hide()
-	settings_panel=_ui_panel(Rect2(40,305,640,680),Color(0.045,0.10,0.08,0.98))
-	var scroll:=ScrollContainer.new();scroll.custom_minimum_size=Vector2(0,590);scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;scroll.follow_focus=true;settings_panel.add_child(scroll)
-	var settings:=VBoxContainer.new();settings.size_flags_horizontal=Control.SIZE_EXPAND_FILL;settings.add_theme_constant_override("separation",7);scroll.add_child(settings)
-	_label(settings,"MATCH SETTINGS",19,Color("#e7c98c"))
+	# A full-screen dimming layer makes Settings a true modal, independent
+	# of the live HUD and the board's touch targets. Header and close stay
+	# pinned; only the content scrolls.
+	settings_overlay=ColorRect.new();settings_overlay.color=Color(0.012,0.025,0.02,0.88);settings_overlay.mouse_filter=Control.MOUSE_FILTER_STOP;ui.add_child(settings_overlay)
+	settings_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	settings_panel=PanelContainer.new();settings_panel.mouse_filter=Control.MOUSE_FILTER_STOP
+	settings_panel.add_theme_stylebox_override("panel",_panel_style(Color("#102a22"),Color("#d1b078"),32));settings_overlay.add_child(settings_panel)
+	var settings_root:=VBoxContainer.new();settings_root.add_theme_constant_override("separation",14);settings_panel.add_child(settings_root)
+	_label(settings_root,"ROYAL CHESS  ·  MATCH MENU",21,Color("#d6b77b"))
+	settings_title=_label(settings_root,"Match settings",40)
+	settings_subtitle=_label(settings_root,"Customize your match",28,Color("#c8d5c9"));settings_subtitle.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	var tabs:=HBoxContainer.new();tabs.add_theme_constant_override("separation",9);settings_root.add_child(tabs)
+	for i in range(3):
+		var tab:=_button(tabs,["Match","Display","Help"][i],_settings_tab.bind(i));tab.size_flags_horizontal=Control.SIZE_EXPAND_FILL;tab.custom_minimum_size.y=68
+		settings_tabs.append(tab)
+	settings_scroll=ScrollContainer.new();settings_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;settings_scroll.follow_focus=true;settings_scroll.scroll_deadzone=14;settings_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;settings_root.add_child(settings_scroll)
+	var pages:=VBoxContainer.new();pages.size_flags_horizontal=Control.SIZE_EXPAND_FILL;settings_scroll.add_child(pages)
+	for i in range(3):
+		var page:=VBoxContainer.new();page.size_flags_horizontal=Control.SIZE_EXPAND_FILL;page.add_theme_constant_override("separation",13);pages.add_child(page);settings_sections.append(page)
+	var settings:=settings_sections[0]
+	_label(settings,"MATCH ACTIONS",30,Color("#d6b77b"))
+	var match_actions:=HBoxContainer.new();match_actions.add_theme_constant_override("separation",12);settings.add_child(match_actions)
+	redo_button=_button(match_actions,"Redo",func():_set_settings_visible(false);_redo())
+	claim_button=_button(match_actions,"Claim draw",func():_set_settings_visible(false);_claim_draw())
+	_button(match_actions,"Home",func():_set_settings_visible(false);_go_home())
+	for action in match_actions.get_children():action.size_flags_horizontal=Control.SIZE_EXPAND_FILL;action.add_theme_font_size_override("font_size",28)
+	_label(settings,"GAME",30,Color("#d6b77b"))
 	mode_button=_button(settings,"Mode · Vs local AI",_toggle_mode)
-	_label(settings,"Opponent difficulty",13,Color("#b9c9ab"))
-	difficulty_selector=OptionButton.new();difficulty_selector.custom_minimum_size.y=36
+	_label(settings,"Opponent difficulty",30,Color("#d1e0d4"))
+	difficulty_selector=OptionButton.new();_style_option(difficulty_selector)
 	for x in ["Beginner · depth 1","Club · depth 2","Challenging · depth 3"]:difficulty_selector.add_item(x)
 	difficulty_selector.select(1);settings.add_child(difficulty_selector);difficulty_selector.item_selected.connect(func(i:int):ai_depth=i+1;_save_game())
-	_label(settings,"Time control (starts new match)",13,Color("#b9c9ab"))
-	preset_selector=OptionButton.new();preset_selector.custom_minimum_size.y=36
+	_label(settings,"Time control (starts a new match)",30,Color("#d1e0d4"))
+	preset_selector=OptionButton.new();_style_option(preset_selector)
 	for x in ["Rapid · 10 min","Blitz · 3+2","Classical · 30 min","Untimed"]:preset_selector.add_item(x)
 	settings.add_child(preset_selector);preset_selector.item_selected.connect(_preset)
 	_button(settings,"New match",_request_same_mode)
 	puzzle_button=_button(settings,"Offline puzzles",_toggle_puzzles)
-	puzzle_theme_selector=OptionButton.new();puzzle_theme_selector.custom_minimum_size.y=33
+	_label(settings,"Puzzle theme",30,Color("#d1e0d4"))
+	puzzle_theme_selector=OptionButton.new();_style_option(puzzle_theme_selector)
 	for theme in ["Mate in 1","Mate in 2","Fork","Pin","Skewer"]:puzzle_theme_selector.add_item(theme)
 	settings.add_child(puzzle_theme_selector);puzzle_theme_selector.item_selected.connect(_puzzle_theme)
-	_label(settings,"Graphics quality",17,Color("#b9c9ab"))
-	quality_selector=OptionButton.new();quality_selector.custom_minimum_size.y=46
+	settings=settings_sections[1]
+	_label(settings,"DISPLAY",30,Color("#d6b77b"))
+	_label(settings,"Graphics quality",30,Color("#d1e0d4"))
+	quality_selector=OptionButton.new();_style_option(quality_selector)
 	for quality in ["Battery saver","Balanced · 2x MSAA","High · extended shadows"]:quality_selector.add_item(quality)
 	quality_selector.select(graphics_quality);settings.add_child(quality_selector);quality_selector.item_selected.connect(_quality_chosen)
 	_apply_quality(graphics_quality)
-	motion_toggle=CheckButton.new();motion_toggle.text="Reduce motion";motion_toggle.button_pressed=reduced_motion;motion_toggle.custom_minimum_size.y=54;settings.add_child(motion_toggle);motion_toggle.toggled.connect(_motion_chosen)
+	motion_toggle=CheckButton.new();motion_toggle.text="Reduce motion";motion_toggle.button_pressed=reduced_motion;motion_toggle.custom_minimum_size.y=78;motion_toggle.add_theme_font_size_override("font_size",30);settings.add_child(motion_toggle);motion_toggle.toggled.connect(_motion_chosen)
+	settings=settings_sections[2]
+	_label(settings,"ABOUT & HELP",30,Color("#d6b77b"))
 	_button(settings,"Controls / help",_show_help)
 	_button(settings,"Privacy & local data",_show_privacy)
 	_button(settings,"Engine licenses",_show_credits)
-	_button(settings,"Close",_toggle_settings)
-	debug_label=_label(settings,"Local alpha-beta · offline",11,Color("#a0b398"));debug_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	settings_panel.hide()
-	analysis_dialog=AcceptDialog.new();analysis_dialog.title="Position analysis";ui.add_child(analysis_dialog)
-	help_dialog=AcceptDialog.new();help_dialog.title="Controls & move suggestions";help_dialog.dialog_text="Touch or click a figurine, then a highlighted legal square.\nHint highlights the recommended move; Analysis shows the engine recommendation and evaluation.\nDesktop: H hint • A analysis • U undo • R redo • C camera • P puzzles • Esc close settings.\nIn puzzle mode, Hint highlights the validated solution. Tactical view: gold symbols identify Ivory, blue symbols identify Bronze.\nAll gameplay stays offline.";ui.add_child(help_dialog)
+	debug_label=_label(settings,"Local alpha-beta · offline",22,Color("#c3d3bf"));debug_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	var settings_close:=_button(settings_root,"Done",func():_set_settings_visible(false))
+	settings_close.add_theme_stylebox_override("normal",_panel_style(Color("#e0b76b"),Color("#f4d89c"),26));settings_close.add_theme_color_override("font_color",Color("#19271f"))
+	for section in settings_sections:
+		for child in section.get_children():
+			if child is Button and not child is OptionButton and not child is CheckButton:child.add_theme_font_size_override("font_size",30)
+			if child is Label:child.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	for tab in settings_tabs:tab.add_theme_font_size_override("font_size",29)
+	settings_close.add_theme_font_size_override("font_size",30)
+	_settings_tab(0)
+	_set_settings_visible(false)
+	analysis_dialog=Modal.new(false);analysis_dialog.title="Position analysis";ui.add_child(analysis_dialog)
+	help_dialog=Modal.new(false);help_dialog.title="How to play"
+	help_dialog.dialog_text="Make a move\nTap a figurine, then tap a highlighted legal square.\n\nFind a good move\nHint highlights a recommended move. Analysis explains the local engine recommendation and evaluation.\n\nChange the view\nCourt, Tactical and South let you choose the best board angle. Gold symbols identify Ivory and blue symbols identify Bronze.\n\nPuzzles\nHint highlights the validated puzzle solution.\n\nAll gameplay stays offline."
+	ui.add_child(help_dialog);help_dialog.closed.connect(_restore_settings)
 	promo_panel=_ui_panel(Rect2(36,500,648,175));var pv:=VBoxContainer.new();promo_panel.add_child(pv);_label(pv,"Promote pawn",23)
 	var pb:=HBoxContainer.new();pv.add_child(pb)
 	for p in [Chess.Q,Chess.R,Chess.B,Chess.N]:
@@ -662,12 +721,12 @@ func _build_ui()->void:
 	home.play_ai.connect(_request_new_match.bind(true));home.play_local.connect(_request_new_match.bind(false))
 	home.continue_match.connect(_continue_match);home.puzzles.connect(_toggle_puzzles);home.settings.connect(_toggle_settings);home.history.connect(_show_history)
 	_build_history_ui()
-	new_match_dialog=ConfirmationDialog.new();new_match_dialog.title="Start a new match?";new_match_dialog.dialog_autowrap=true
+	new_match_dialog=Modal.new(true);new_match_dialog.title="Start a new match?";new_match_dialog.dialog_autowrap=true
 	new_match_dialog.dialog_text="This replaces the current saved match. Your puzzle progress is kept."
 	new_match_dialog.ok_button_text="Start new";new_match_dialog.confirmed.connect(_start_requested_match);ui.add_child(new_match_dialog)
 	new_match_export=new_match_dialog.add_button("Export PGN",true,"export");new_match_dialog.custom_action.connect(func(_action:String):new_match_dialog.hide();warned_replace_identity="";_show_current_pgn())
 	new_match_dialog.canceled.connect(func():warned_replace_identity="")
-	discard_dialog=ConfirmationDialog.new();discard_dialog.title="Take back this result?";discard_dialog.dialog_autowrap=true
+	discard_dialog=Modal.new(true);discard_dialog.title="Take back this result?";discard_dialog.dialog_autowrap=true
 	discard_dialog.ok_button_text="Take back anyway";discard_dialog.confirmed.connect(_undo_confirmed);ui.add_child(discard_dialog)
 	discard_dialog.add_button("Export PGN",true,"export");discard_dialog.custom_action.connect(func(_action:String):discard_dialog.hide();_show_current_pgn())
 	# A themed, touch-sized export sheet instead of the tiny default Window
@@ -686,7 +745,7 @@ func _build_ui()->void:
 	pgn_text.add_theme_color_override("selection_color",Color("#705933"));pgn_text.add_theme_color_override("font_selected_color",Color("#ffffff"))
 	pgn_text.editable=false;pgn_text.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY;pgn_text.size_flags_vertical=Control.SIZE_EXPAND_FILL;pg.add_child(pgn_text)
 	var export_actions:=HBoxContainer.new();export_actions.add_theme_constant_override("separation",12);pg.add_child(export_actions)
-	var copy:=_button(export_actions,"Copy PGN",_copy_pgn);copy.add_theme_stylebox_override("normal",_panel_style(Color("#d9b169"),Color("#f3d594"),10));copy.add_theme_color_override("font_color",Color("#251b0d"))
+	var copy:=_button(export_actions,"Copy PGN",_copy_pgn);copy.add_theme_stylebox_override("normal",_panel_style(Color("#d9b169"),Color("#f3d594"),26));copy.add_theme_color_override("font_color",Color("#251b0d"))
 	_button(export_actions,"Close",func():pgn_dialog.hide())
 	for button in export_actions.get_children():button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	pgn_dialog.hide()
@@ -702,22 +761,23 @@ func _build_privacy_ui()->void:
 	privacy_body=PanelContainer.new();privacy_body.add_theme_stylebox_override("panel",_panel_style(Color("#10291f"),Color("#c9a66b"),20));privacy_dialog.add_child(privacy_body)
 	var body:=VBoxContainer.new();body.add_theme_constant_override("separation",12);privacy_body.add_child(body)
 	trust_kicker=_label(body,"ROYAL CHESS  ·  TRUST & SAFETY",18,Color("#c9ab78"))
-	trust_heading=_label(body,"Privacy & local data",31)
+	trust_heading=_label(body,"Privacy & local data",36)
 	trust_intro=_label(body,"Read offline. No login required.",21,Color("#d8e2cf"));trust_intro.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	license_selector=OptionButton.new();license_selector.custom_minimum_size.y=54;license_selector.add_theme_font_size_override("font_size",22);body.add_child(license_selector)
+	license_selector=OptionButton.new();_style_option(license_selector);body.add_child(license_selector)
 	for name in ["Credits & exact source","Godot MIT license","Godot third-party notices","Stockfish GPLv3"]:license_selector.add_item(name)
 	license_selector.item_selected.connect(_show_license_text);license_selector.hide()
-	privacy_scroll=ScrollContainer.new();privacy_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;privacy_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;body.add_child(privacy_scroll)
+	privacy_scroll=ScrollContainer.new();privacy_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;privacy_scroll.scroll_deadzone=14;privacy_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;body.add_child(privacy_scroll)
 	var content:=VBoxContainer.new();content.size_flags_horizontal=Control.SIZE_EXPAND_FILL;content.add_theme_constant_override("separation",10);privacy_scroll.add_child(content)
 	privacy_notice=FileAccess.get_file_as_string("res://assets/privacy_notice.txt")
-	privacy_text=_label(content,privacy_notice if not privacy_notice.is_empty() else "Privacy notice unavailable in this build.",23,Color("#f4e5c8"))
+	privacy_text=_label(content,privacy_notice if not privacy_notice.is_empty() else "Privacy notice unavailable in this build.",30,Color("#f4e5c8"))
 	privacy_text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;privacy_text.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	# Labels ignore pointer events, allowing the scroll container to handle
 	# swipes while the overlay blocks touches on the underlying board.
 	privacy_close=_button(body,"Close",_close_privacy)
-	privacy_close.add_theme_stylebox_override("normal",_panel_style(Color("#d9b169"),Color("#f3d594"),10));privacy_close.add_theme_color_override("font_color",Color("#251b0d"))
+	privacy_close.add_theme_stylebox_override("normal",_panel_style(Color("#d9b169"),Color("#f3d594"),26));privacy_close.add_theme_color_override("font_color",Color("#251b0d"))
 	privacy_dialog.hide()
 func _show_privacy()->void:
+	return_to_settings=settings_panel.visible;_set_settings_visible(false)
 	trust_kicker.text="ROYAL CHESS  ·  TRUST & SAFETY"
 	trust_heading.text="Privacy & local data"
 	trust_intro.text="Read offline. No login required."
@@ -734,7 +794,7 @@ func _show_license_text(index:int)->void:
 	privacy_scroll.scroll_vertical=0
 
 func _close_privacy()->void:
-	privacy_dialog.hide()
+	privacy_dialog.hide();_restore_settings()
 func _safe_insets()->Vector4:
 	# DisplayServer returns physical screen coordinates; scale only the cut-out
 	# portion outside the actual window. A window already inset receives zero.
@@ -749,11 +809,25 @@ func _safe_insets()->Vector4:
 func _layout_portrait()->void:
 	if not is_instance_valid(ui):return
 	var insets:=_safe_insets()
-	var xoff:float=maxf(0,(ui.size.x-720.0)*0.5)+(insets.x-insets.z)*0.5
-	var extra:float=maxf(0,ui.size.y-1280.0)
+	var safe_width:=ui.size.x-insets.x-insets.z
+	var safe_height:=ui.size.y-insets.y-insets.w
+	var width:=minf(700.0,safe_width-36.0)
+	var x:=insets.x+(safe_width-width)*0.5
+	var bottom_y:=ui.size.y-insets.w-18.0
+	var dock_height:=228.0 if reviewing or (not puzzle_mode and not match_outcome.is_empty()) else 128.0
 	for panel in hud_panels:
-		var origin:Vector2=hud_origins[panel]
-		panel.position=origin+Vector2(xoff,extra-insets.w if panel==bottom_panel or panel==review_panel or panel==ivory_card or panel==result_panel else extra*0.5+(insets.y-insets.w)*0.5 if panel==promo_panel or panel==settings_panel else insets.y)
+		if panel==promo_panel:
+			panel.size.x=minf(648.0,safe_width-36.0);panel.position=Vector2(insets.x+(safe_width-panel.size.x)*0.5,insets.y+(safe_height-panel.size.y)*0.5)
+			continue
+		panel.size.x=width
+		panel.position.x=x
+		if panel==match_header:panel.position.y=insets.y+14.0
+		elif panel==bronze_card:panel.position.y=insets.y+114.0
+		elif panel==ivory_card:panel.position.y=bottom_y-dock_height-104.0
+		elif panel==bottom_panel:panel.position.y=bottom_y-128.0
+		elif panel==review_panel or panel==result_panel:panel.position.y=bottom_y-228.0
+	for dialog in [analysis_dialog,help_dialog,new_match_dialog,discard_dialog]:
+		if is_instance_valid(dialog):dialog.set_safe_area(insets)
 	if is_instance_valid(home):home.set_safe_area(insets)
 	if is_instance_valid(history_screen):
 		var w:=minf(672.0,ui.size.x-48-insets.x-insets.z)
@@ -768,8 +842,8 @@ func _layout_portrait()->void:
 	# small scrollbar. Expand within actual safe insets; scrolling remains for
 	# unusually small layouts and follows keyboard/controller focus.
 	if is_instance_valid(settings_panel):
-		var w:=minf(640.0,ui.size.x-48-insets.x-insets.z)
-		var h:=minf(1060.0,ui.size.y-48-insets.y-insets.w)
+		var w:=minf(684.0,ui.size.x-48-insets.x-insets.z)
+		var h:=minf(1240.0,ui.size.y-56-insets.y-insets.w)
 		settings_panel.size=Vector2(w,h)
 		settings_panel.position=Vector2((ui.size.x-insets.x-insets.z-w)*0.5+insets.x,(ui.size.y-insets.y-insets.w-h)*0.5+insets.y)
 	if is_instance_valid(privacy_body):
@@ -777,7 +851,7 @@ func _layout_portrait()->void:
 		var h:=minf(1060.0,ui.size.y-48-insets.y-insets.w)
 		privacy_body.size=Vector2(w,h);privacy_body.position=Vector2((ui.size.x-insets.x-insets.z-w)*0.5+insets.x,(ui.size.y-insets.y-insets.w-h)*0.5+insets.y)
 	if is_instance_valid(camera):
-		var base_size:=10.1 if camera_index==0 else 9.6
+		var base_size:=9.7 if camera_index==0 else 9.35
 		camera.size=base_size*maxf(1.0,ui.size.x/720.0)
 func _refresh_home()->void:
 	if not is_instance_valid(home):return
@@ -789,9 +863,9 @@ func _refresh_home()->void:
 func _show_home()->void:
 	at_home=true;last_tick_ms=-1
 	for panel in hud_panels:panel.hide()
-	history_screen.hide();home.show();_refresh();_layout_portrait()
+	_set_settings_visible(false);history_screen.hide();home.show();_refresh();_layout_portrait()
 func _open_match()->void:
-	at_home=false;home.hide();history_screen.hide()
+	at_home=false;home.hide();history_screen.hide();_set_settings_visible(false)
 	for panel in hud_panels:
 		panel.visible=panel!=settings_panel and panel!=promo_panel and panel!=review_panel and panel!=result_panel
 	last_tick_ms=Time.get_ticks_msec();_layout_portrait();_refresh()
@@ -842,7 +916,7 @@ func _build_history_ui()->void:
 func _show_history()->void:
 	if not at_home or reviewing or puzzle_mode:return
 	if archive_error!="" and not match_outcome.is_empty():_archive_finished()
-	settings_panel.hide();home.hide();history_screen.show()
+	_set_settings_visible(false);home.hide();history_screen.show()
 	for row in history_rows.get_children():history_rows.remove_child(row);row.queue_free()
 	var data:=Archive.load_records()
 	history_scroll.scroll_vertical=0
@@ -871,7 +945,7 @@ func _select_history_record(record:Dictionary)->void:
 	if not _open_review_record(record):history_status.text="This record could not be validated. It was not changed."
 func _close_history()->void:
 	if not at_home:return
-	history_screen.hide();home.show();_refresh_home()
+	_set_settings_visible(false);history_screen.hide();home.show();_refresh_home()
 func _show_current_pgn()->void:
 	if match_outcome.is_empty() or puzzle_mode:return
 	_show_pgn(_current_record())
@@ -918,7 +992,7 @@ func _open_review_record(record:Dictionary)->bool:
 	review_moves.assign(review_record.moves);review_notation.assign(opened.notation)
 	review_ply=review_moves.size();reviewing=true;revision+=1;last_tick_ms=-1
 	if OS.is_debug_build():print("ROYAL review opened ",review_ply)
-	at_home=false;home.hide();history_screen.hide();_selection(-1);pending_promotion.clear()
+	at_home=false;home.hide();history_screen.hide();_set_settings_visible(false);_selection(-1);pending_promotion.clear()
 	for panel in hud_panels:panel.visible=panel!=bottom_panel and panel!=settings_panel and panel!=promo_panel and panel!=result_panel
 	_seek_review(review_ply);_layout_portrait();return true
 
@@ -936,6 +1010,7 @@ func _seek_review(ply:int)->void:
 	if OS.is_debug_build():print("ROYAL review ply ",review_ply)
 
 func _refresh_review()->void:
+	menu_button.disabled=true
 	match_eyebrow.text="MATCH REVIEW  ·  FINAL CLOCKS"
 	turn_label.text=Outcome.label(review_record.outcome)
 	_refresh_player_cards(true)
@@ -976,17 +1051,50 @@ func _start_requested_match()->void:
 	vs_ai=requested_ai;time_limit=requested_limit;increment=requested_increment
 	preset_selector.select(0 if time_limit==600 else 1 if time_limit==180 else 2 if time_limit==1800 else 3)
 	_new_match()
+func _settings_tab(index:int)->void:
+	if index<0 or index>=settings_sections.size():return
+	selected_settings_tab=index
+	if OS.is_debug_build():print("ROYAL settings tab ",index)
+	settings_title.text=["Match settings","Display settings","Help & information"][index]
+	settings_subtitle.text=["Match clock runs while the menu is open" if not at_home and time_limit>0 and game_result=="" else "Customize your match","Choose your visual experience","How to play and offline information"][index]
+	for i in range(settings_sections.size()):
+		settings_sections[i].visible=i==index
+		var tab:=settings_tabs[i]
+		tab.add_theme_stylebox_override("normal",_panel_style(Color("#e0b76b") if i==index else Color("#254338"),Color("#f2d693") if i==index else Color("#668577"),24))
+		tab.add_theme_color_override("font_color",Color("#19271f") if i==index else Color("#f4ead4"))
+	if is_instance_valid(settings_scroll):settings_scroll.scroll_vertical=0
+func _set_settings_visible(value:bool)->void:
+	settings_panel.visible=value;settings_overlay.visible=value
+	if value:
+		_settings_tab(selected_settings_tab)
+		_layout_portrait()
+		if OS.is_debug_build():print("ROYAL settings opened")
 func _toggle_settings()->void:
 	if reviewing or history_screen.visible:return
-	settings_panel.visible=not settings_panel.visible
+	_set_settings_visible(not settings_panel.visible)
+func _restore_settings()->void:
+	if return_to_settings:
+		return_to_settings=false;_set_settings_visible(true)
+func _style_option(option:OptionButton)->void:
+	option.custom_minimum_size.y=78;option.add_theme_font_size_override("font_size",30)
+	option.add_theme_color_override("font_color",Color("#f2e7cf"))
+	option.add_theme_stylebox_override("normal",_panel_style(Color("#193b30"),Color("#718979"),22))
+	option.add_theme_stylebox_override("hover",_panel_style(Color("#2d5042"),Color("#d9b96c"),22))
+	option.add_theme_stylebox_override("pressed",_panel_style(Color("#35594a"),Color("#d9b96c"),22))
+	var popup:=option.get_popup()
+	popup.add_theme_font_size_override("font_size",30);popup.add_theme_constant_override("v_separation",18)
+	popup.add_theme_stylebox_override("panel",_panel_style(Color("#102a22"),Color("#d1b078"),20))
+
 func _show_credits()->void:
+	return_to_settings=settings_panel.visible;_set_settings_visible(false)
 	trust_kicker.text="ROYAL CHESS  ·  OPEN SOURCE"
 	trust_heading.text="Open source licenses"
 	trust_intro.text="Full notices are available offline."
 	license_selector.show();license_selector.select(0);_show_license_text(0)
 	privacy_dialog.show();_layout_portrait()
 func _show_help()->void:
-	help_dialog.popup_centered(Vector2i(640,350))
+	return_to_settings=settings_panel.visible;_set_settings_visible(false)
+	help_dialog.popup_centered()
 func _new_piece(sq:int,p:int)->Node3D:
 	var n:=Node3D.new();piece_layer.add_child(n);n.position=_square_world(sq);n.rotation.y=PI if p<0 else 0
 	var shadow:=MeshInstance3D.new();shadow.mesh=shadow_mesh;shadow.material_override=shadow_material
@@ -1131,7 +1239,7 @@ func _hit_square(pos:Vector2)->int:
 	return best
 func _input(event:InputEvent)->void:
 	if reviewing or at_home or is_instance_valid(loading_layer) or not is_instance_valid(camera) or not is_instance_valid(settings_panel):return
-	if game_result!="" or thinking or settings_panel.visible or privacy_dialog.visible or new_match_dialog.visible or analysis_dialog.visible or help_dialog.visible or not pending_promotion.is_empty() or (vs_ai and game.side==-1):return
+	if game_result!="" or thinking or settings_panel.visible or privacy_dialog.visible or new_match_dialog.visible or analysis_dialog.visible or help_dialog.visible or discard_dialog.visible or pgn_dialog.visible or not pending_promotion.is_empty() or (vs_ai and game.side==-1):return
 	var pos:Vector2
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed:pos=event.position
 	elif event is InputEventScreenTouch and event.pressed:pos=event.position
@@ -1192,6 +1300,7 @@ func _refresh()->void:
 	if reviewing:_refresh_review();return
 	if at_home:_refresh_home()
 	match_eyebrow.text="ROYAL CHESS  ·  "+("VS AI" if vs_ai else "LOCAL PLAY")
+	menu_button.disabled=reviewing
 	if not at_home:
 		result_panel.visible=not puzzle_mode and not match_outcome.is_empty()
 		bottom_panel.visible=not result_panel.visible
@@ -1209,16 +1318,17 @@ func _refresh()->void:
 	claim_button.disabled=puzzle_mode or game_result!="" or not game.claimable() or thinking
 	if puzzle_mode:
 		undo_button.disabled=true;redo_button.disabled=true;mode_button.disabled=true;preset_selector.disabled=true;difficulty_selector.disabled=true
-		next_puzzle_button.show();claim_button.hide();puzzle_button.text="Return to match"
+		next_puzzle_button.show();analysis_button.hide();claim_button.hide();puzzle_button.text="Return to match"
 		turn_label.text="PUZZLE • "+str(puzzle.row.get("rating",""))
 		status_label.text=puzzle_message
 	else:
-		mode_button.disabled=at_home;preset_selector.disabled=false;difficulty_selector.disabled=false;next_puzzle_button.hide();claim_button.show();puzzle_button.text="Offline puzzles"
+		mode_button.disabled=at_home;preset_selector.disabled=false;difficulty_selector.disabled=false;next_puzzle_button.hide();analysis_button.show();claim_button.show();puzzle_button.text="Offline puzzles"
 	_update_clocks()
 	# Compact last move, with full move-by-move SAN in Review.
 	history_label.text="Last · —" if notation.is_empty() else "Last · "+notation[-1]
 	_refresh_player_cards(false)
 	debug_label.text=(active_engine+(" · "+engine_error if engine_error!="" else "")+" · offline") if vs_ai else "Pass-and-play · both sides on this device"
+	_layout_portrait()
 func _update_clocks()->void:
 	var displayed_times:Array=review_record.times if reviewing else times
 	var displayed_limit:int=review_record.limit if reviewing else time_limit
@@ -1251,6 +1361,7 @@ func _process(delta:float)->void:
 		var result=worker.wait_to_finish();worker=null;thinking=false
 		if not reviewing and not at_home and not suspended and search_revision==revision and game_result=="" and result is Dictionary and result.has("move"):
 			active_engine=str(result.get("engine","Local alpha-beta"));engine_error=str(result.get("engine_error",""))
+			if stockfish_path=="" and engine_probe_reason!="":engine_error=engine_probe_reason
 			if search_kind=="ai":_commit(result["move"])
 			elif search_kind=="analysis":
 				var suggested:String=game.san(result["move"])
@@ -1296,7 +1407,13 @@ func _unhandled_key_input(event:InputEvent)->void:
 	if pgn_dialog.visible:
 		if event.keycode==KEY_ESCAPE:pgn_dialog.hide()
 		get_viewport().set_input_as_handled();return
-	if new_match_dialog.visible or discard_dialog.visible:return
+	for dialog in [analysis_dialog,help_dialog,new_match_dialog,discard_dialog]:
+		if dialog.visible:
+			if event.keycode==KEY_ESCAPE:dialog.dismiss()
+			get_viewport().set_input_as_handled();return
+	if settings_panel.visible:
+		if event.keycode==KEY_ESCAPE:_set_settings_visible(false)
+		get_viewport().set_input_as_handled();return
 	if at_home and event.keycode!=KEY_ESCAPE:return
 	if history_screen.visible:
 		if event.keycode==KEY_ESCAPE:_close_history()
@@ -1313,7 +1430,7 @@ func _unhandled_key_input(event:InputEvent)->void:
 		get_viewport().set_input_as_handled();return
 	match event.keycode:
 		KEY_ESCAPE:
-			if settings_panel.visible:settings_panel.hide()
+			if settings_panel.visible:_set_settings_visible(false)
 			elif not pending_promotion.is_empty():pending_promotion.clear();promo_panel.hide()
 			elif not at_home:_go_home()
 		KEY_H:_hint()
@@ -1535,7 +1652,7 @@ func _toggle_puzzles()->void:
 	_settle_clock();_save_game()
 	puzzle_from_home=at_home
 	match_state={"game":game,"moves":moves.duplicate(),"notation":notation.duplicate(),"clock_history":clock_history.duplicate(true),"redo_moves":redo_moves.duplicate(),"redo_clock":redo_clock.duplicate(true),"times":times.duplicate(),"limit":time_limit,"increment":increment,"vs_ai":vs_ai,"result":game_result,"outcome":match_outcome.duplicate()}
-	puzzle_mode=true;time_limit=0;vs_ai=false;settings_panel.hide();_start_puzzle(puzzle_cursor);_open_match()
+	puzzle_mode=true;time_limit=0;vs_ai=false;_set_settings_visible(false);_start_puzzle(puzzle_cursor);_open_match()
 func _puzzle_theme(i:int)->void:
 	var theme:String=["mateIn1","mateIn2","fork","pin","skewer"][i]
 	for j in range(puzzle_pack.size()):
@@ -1573,7 +1690,7 @@ func _leave_puzzle()->void:
 	clock_history.assign(match_state["clock_history"]);redo_moves.assign(match_state["redo_moves"]);redo_clock.assign(match_state["redo_clock"])
 	times=match_state["times"];time_limit=match_state["limit"];increment=match_state["increment"];vs_ai=match_state["vs_ai"];_set_match_outcome(match_state["outcome"])
 	match_state.clear();selected=-1;selected_moves=[];puzzle_message="";revision+=1
-	pending_promotion.clear();promo_panel.hide();settings_panel.hide();_rebuild_pieces()
+	pending_promotion.clear();promo_panel.hide();_set_settings_visible(false);_rebuild_pieces()
 	if puzzle_from_home:_show_home()
 	else:_open_match();_maybe_ai()
 	puzzle_from_home=false
