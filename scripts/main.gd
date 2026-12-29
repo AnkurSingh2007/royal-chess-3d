@@ -1,6 +1,8 @@
 extends Node3D
 const Chess=preload("res://scripts/chess.gd")
 const Figures=preload("res://scripts/pieces.gd")
+const FigureMesh=preload("res://scripts/figure_mesh.gd")
+const PawnPalette=preload("res://scripts/pawn_palette.gd")
 const LocalAI=preload("res://scripts/ai.gd")
 const Stockfish=preload("res://scripts/stockfish.gd")
 const Puzzle=preload("res://scripts/puzzles.gd")
@@ -112,6 +114,10 @@ const SYMBOL_CLEARANCE:=0.15
 var imported_meshes:=0
 var court_objects_before:=0
 var court_objects_after:=0
+var court_banner_panels:=0
+var court_arch_panels:=0
+var court_banner_batch:MultiMeshInstance3D
+var court_arch_batch:MultiMeshInstance3D
 var sm_gold:StandardMaterial3D
 var sm_wood:StandardMaterial3D
 var sm_light:StandardMaterial3D
@@ -157,6 +163,7 @@ var pgn_status:Label
 var discard_dialog:ConfirmationDialog
 var new_match_export:Button
 var warned_replace_identity:=""
+var render_bench_running:=false
 var puzzle_from_home:=false
 var last_tick_ms:=-1
 var requested_ai:=true
@@ -234,9 +241,9 @@ func _build_world()->void:
 	e.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
 	e.tonemap_mode=Environment.TONE_MAPPER_AGX;e.tonemap_exposure=0.95
 	env.environment=e;world_environment=e;add_child(env)
-	sun=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-39,-34,0);sun.light_color=Color("#ffe2b8");sun.light_energy=1.02;sun.shadow_enabled=true
+	sun=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-34,-36,0);sun.light_color=Color("#ffdbab");sun.light_energy=1.08;sun.shadow_enabled=true
 	sun.sky_mode=DirectionalLight3D.SKY_MODE_LIGHT_ONLY;sun.directional_shadow_max_distance=22;sun.directional_shadow_blend_splits=true;add_child(sun)
-	var fill:=DirectionalLight3D.new();fill.rotation_degrees=Vector3(-38,145,0);fill.light_color=Color("#afc9ea");fill.light_energy=0.23;fill.sky_mode=DirectionalLight3D.SKY_MODE_LIGHT_ONLY;add_child(fill)
+	var fill:=DirectionalLight3D.new();fill.rotation_degrees=Vector3(-38,145,0);fill.light_color=Color("#afc9ea");fill.light_energy=0.26;fill.sky_mode=DirectionalLight3D.SKY_MODE_LIGHT_ONLY;add_child(fill)
 	_build_shadow_material()
 	# Raised board dais and sandstone royal courtyard.
 	Figures.box(self,Vector3(0,-0.78,0),Vector3(24,0.5,20),sm_stone)
@@ -276,6 +283,7 @@ func _build_world()->void:
 			var z:float=-6.45+j*0.45
 			Figures.rod(self,Vector3(side_x*6.6,-0.1,z-0.16),Vector3(side_x*6.6,0.47,z+0.16),0.035,sm_arch)
 			Figures.rod(self,Vector3(side_x*6.6,-0.1,z+0.16),Vector3(side_x*6.6,0.47,z-0.16),0.035,sm_arch)
+	var arch_origins:Array[Vector3]=[]
 	for i in range(5):
 		var x:float=(i-2)*2.25
 		_pillar(Vector3(x-1.05,0,-6.1),3.0)
@@ -284,6 +292,8 @@ func _build_world()->void:
 			var a:=PI*j/12
 			var b:=PI*(j+1)/12
 			Figures.rod(self,Vector3(x+cos(a)*1.02,2.14+sin(a)*0.76,-6.1),Vector3(x+cos(b)*1.02,2.14+sin(b)*0.76,-6.1),0.1,sm_arch)
+		arch_origins.append(Vector3(x,2.14,-5.98))
+		Figures.box(self,Vector3(x,2.9,-5.96),Vector3(0.085,0.085,0.04),sm_gold,Vector3(0,0,45))
 	Figures.box(self,Vector3(0,3.02,-6.1),Vector3(11.8,0.22,0.34),sm_arch)
 	Figures.box(self,Vector3(0,3.18,-6.1),Vector3(12.1,0.13,0.45),sm_gold)
 	var banner:=_mesh_mat("#6b3b2a",0.03,0.91)
@@ -301,10 +311,14 @@ func _build_world()->void:
 			for i in range(7):
 				var a:=TAU*i/7.0
 				Figures.rod(self,Vector3(x,0.05,z),Vector3(x+cos(a)*0.39,0.56,z+sin(a)*0.39),0.05,plant,0.008)
+	var panel_origins:Array[Vector3]=[]
 	for i in range(4):
 		var x:float=(i-1.5)*2.25
 		Figures.box(self,Vector3(x,0.62,-6.22),Vector3(1.72,1.48,0.12),banner_green)
 		Figures.box(self,Vector3(x,1.31,-6.13),Vector3(1.77,0.065,0.17),sm_gold)
+		panel_origins.append(Vector3(x,0.61,-6.154))
+	_batch_royal_banners(panel_origins)
+	_batch_arch_inlay(arch_origins)
 	_batch_static_court()
 	piece_layer=Node3D.new();add_child(piece_layer)
 	marker_layer=Node3D.new();add_child(marker_layer)
@@ -320,9 +334,12 @@ func _build_world()->void:
 			var scene:=load(path) as PackedScene
 			if scene:
 				var figure:=scene.instantiate()
-				var model:=_find_mesh(figure)
+				var model:=FigureMesh.flatten(figure)
 				if model!=null:
-					piece_meshes[p]=_polish_mesh(model.mesh,p);imported_meshes+=1
+					piece_meshes[p]=_polish_mesh(model,p);imported_meshes+=1
+					if absi(p)==1 and not (OS.is_debug_build() and OS.get_cmdline_user_args().has("--pawn-baseline")):
+						piece_meshes[p]=PawnPalette.consolidate(piece_meshes[p])
+				else:push_warning("Unsupported static figure: "+path+"; using complete fallback.")
 				figure.free()
 		if not piece_meshes.has(p):
 			var fallback:=Figures.make(p)
@@ -334,6 +351,40 @@ func _batch_boxes(positions:Array[Vector3],size_:Vector3,mat:Material)->void:
 	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=box;mm.instance_count=positions.size()
 	for idx in range(positions.size()):mm.set_instance_transform(idx,Transform3D(Basis.IDENTITY,positions[idx]))
 	var instance:=MultiMeshInstance3D.new();instance.multimesh=mm;add_child(instance)
+func _batch_royal_banners(positions:Array[Vector3])->void:
+	# One instanced front-face material for four original embroidered panels.
+	# The existing green boxes provide thickness and backfaces; trim is
+	# separate static geometry. No additional shadow pass for the decals.
+	var cloth:=StandardMaterial3D.new()
+	cloth.albedo_texture=load("res://assets/materials/royal_banner.svg")
+	cloth.roughness=0.87;cloth.metallic=0.02
+	cloth.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var face:=QuadMesh.new();face.size=Vector2(1.6,1.31);face.material=cloth
+	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=face;mm.instance_count=positions.size()
+	for i in positions.size():mm.set_instance_transform(i,Transform3D(Basis.IDENTITY,positions[i]))
+	var batch:=MultiMeshInstance3D.new();batch.name="RoyalBannerPanels";batch.multimesh=mm;batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(batch)
+	court_banner_panels=positions.size();court_banner_batch=batch
+func _batch_arch_inlay(positions:Array[Vector3])->void:
+	# A shallow carved ribbon is enough at the front of each arch. One
+	# instanced surface instead of 60 tubular segments and their shadows.
+	var vertices:=PackedVector3Array();var normals:=PackedVector3Array();var indices:=PackedInt32Array()
+	var segments:=24
+	for i in range(segments+1):
+		var a:=PI*float(i)/segments
+		vertices.append(Vector3(cos(a)*1.055,sin(a)*0.795,0))
+		vertices.append(Vector3(cos(a)*0.985,sin(a)*0.725,0))
+		normals.append(Vector3.BACK);normals.append(Vector3.BACK)
+		if i<segments:
+			var j:=i*2
+			indices.append_array(PackedInt32Array([j,j+1,j+2,j+2,j+1,j+3]))
+	var arrays:Array=[];arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=vertices;arrays[Mesh.ARRAY_NORMAL]=normals;arrays[Mesh.ARRAY_INDEX]=indices
+	var ribbon:=ArrayMesh.new();ribbon.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	ribbon.surface_set_material(0,_mesh_mat("#a07846",0.42,0.52))
+	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=ribbon;mm.instance_count=positions.size()
+	for i in positions.size():mm.set_instance_transform(i,Transform3D(Basis.IDENTITY,positions[i]))
+	var batch:=MultiMeshInstance3D.new();batch.name="RoyalArchInlay";batch.multimesh=mm;batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(batch)
+	court_arch_panels=positions.size();court_arch_batch=batch
 func _batch_static_court()->void:
 	# Batch repeated architectural primitives without changing the geometry,
 	# materials, per-instance transforms or playable piece nodes. The court
@@ -363,18 +414,14 @@ func _batch_static_court()->void:
 		for node in group:node.free()
 		court_objects_after+=1
 
-func _find_mesh(node:Node)->MeshInstance3D:
-	if node is MeshInstance3D:return node
-	for child in node.get_children():
-		var result:=_find_mesh(child)
-		if result!=null:return result
-	return null
-
 func _pillar(p:Vector3,h:float)->void:
 	Figures.box(self,p+Vector3(0,-0.03,0),Vector3(0.4,0.2,0.4),sm_arch)
 	Figures.cylinder(self,p+Vector3(0,h*0.5,0),0.13,0.17,h,sm_arch)
 	Figures.cylinder(self,p+Vector3(0,h-0.08,0),0.2,0.13,0.16,sm_gold)
 	Figures.box(self,p+Vector3(0,h,0),Vector3(0.35,0.14,0.35),sm_arch)
+	if h>2.5:
+		Figures.cylinder(self,p+Vector3(0,0.18,0),0.19,0.19,0.055,sm_gold)
+		Figures.cylinder(self,p+Vector3(0,h-0.31,0),0.16,0.16,0.045,sm_gold)
 func _board_label(text_:String,p:Vector3,rotation_:float)->void:
 	var l:=Label3D.new();l.text=text_;l.font_size=30;l.pixel_size=0.0045;l.modulate=Color("#f3d49b")
 	l.position=p;l.rotation_degrees=Vector3(-90,rotation_,0);add_child(l)
@@ -395,6 +442,9 @@ func _polish_mesh(original:Mesh,p:int)->Mesh:
 		polished.surface_set_material(i,mat)
 	return polished
 func _set_camera()->void:
+	# Front-facing decoration has no role in the overhead tactical view.
+	if is_instance_valid(court_banner_batch):court_banner_batch.visible=camera_index!=1
+	if is_instance_valid(court_arch_batch):court_arch_batch.visible=camera_index!=1
 	var positions:=[Vector3(1.4,10.1,13.8),Vector3(0,16,0.01),Vector3(0,10.1,-13.8)]
 	var target:=Vector3(0,0.12,0)
 	var destination:Vector3=positions[camera_index]
@@ -1132,6 +1182,8 @@ func _analysis()->void:
 	if not puzzle_mode and not thinking and game_result=="":_search("analysis")
 func _unhandled_key_input(event:InputEvent)->void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:return
+	if event.keycode==KEY_F8 and OS.is_debug_build() and OS.get_cmdline_user_args().has("--royal-bench") and OS.get_cmdline_user_args().has("--fresh") and not at_home:
+		_debug_render_bench();get_viewport().set_input_as_handled();return
 	if pgn_dialog.visible:
 		if event.keycode==KEY_ESCAPE:pgn_dialog.hide()
 		get_viewport().set_input_as_handled();return
@@ -1206,6 +1258,26 @@ func _redo()->void:
 		if match_outcome.is_empty():_set_match_outcome(Outcome.clock_outcome(game,times,time_limit))
 		if not match_outcome.is_empty():break
 	_refresh();_save_game();_archive_finished();_maybe_ai()
+# Explicit offline debug-only A/B capture; does not run in the installed
+# preview's ordinary workflow or log user games.
+func _debug_render_bench()->void:
+	if render_bench_running:return
+	render_bench_running=true
+	for _warmup in range(4):await RenderingServer.frame_post_draw
+	var draws:Array[int]=[];var primitives:Array[int]=[];var frames:Array[float]=[]
+	var last:=Time.get_ticks_usec()
+	for _sample in range(12):
+		await RenderingServer.frame_post_draw
+		var now:=Time.get_ticks_usec()
+		frames.append(float(now-last)/1000.0);last=now
+		draws.append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		primitives.append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	draws.sort();primitives.sort();frames.sort()
+	var surfaces:=0
+	for piece in game.board:
+		if piece!=0:surfaces+=piece_meshes[piece].get_surface_count()
+	print("ROYAL BENCH "+JSON.stringify({"camera":camera_index,"viewport":[get_viewport().get_visible_rect().size.x,get_viewport().get_visible_rect().size.y],"figure_surfaces":surfaces,"draw_calls_median":draws[6],"primitives_median":primitives[6],"wall_frame_ms_median":frames[6],"wall_frame_ms_min":frames[0],"wall_frame_ms_max":frames[-1],"samples":frames.size()}))
+	render_bench_running=false
 func _cycle_camera()->void:
 	camera_index=(camera_index+1)%3;_set_camera()
 func _toggle_mode()->void:

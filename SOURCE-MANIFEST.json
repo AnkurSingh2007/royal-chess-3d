@@ -6,13 +6,13 @@
   },
   {
     "path": "QUALITY.md",
-    "bytes": 3185,
-    "sha256": "dcfd6d482762af07638bc664db88370afc77d8a14ec978a79f82c92e3bde7e91"
+    "bytes": 3567,
+    "sha256": "348d2428ceeb5e63bb6c091449ec41829382410c918b7ef94974ef55a08f86c7"
   },
   {
     "path": "README.md",
-    "bytes": 11293,
-    "sha256": "299a2c3850aebff80024de3599334736c818857e44b7297543e0d347a962241e"
+    "bytes": 12816,
+    "sha256": "f84b66194ffe3edeea18cb5df5070b82dc9264f64c07e0f2ad753ea3d7983dc0"
   },
   {
     "path": "addons/royal_engine/plugin.cfg",
@@ -255,6 +255,16 @@
     "sha256": "eff2651c24ed78aa41bec284feb82903984c4086c12d5941f612a3a29c3a6268"
   },
   {
+    "path": "assets/materials/royal_banner.svg",
+    "bytes": 2169,
+    "sha256": "1765f8d65b5cca421321edd331afcb640781f856dd06192a707c6bfcaa063dc2"
+  },
+  {
+    "path": "assets/materials/royal_banner.svg.import",
+    "bytes": 1158,
+    "sha256": "ef496eea8f1cb5608d33253827d9b0c02bb45d899f1b0c2856256103571136e2"
+  },
+  {
     "path": "assets/materials/sandstone_albedo.png",
     "bytes": 132509,
     "sha256": "af2d0b9e1431374bc5ce90eee38760148d8dae5f9597f7fb1e17afd9bde9bf81"
@@ -415,9 +425,24 @@
     "sha256": "cbe6ebeafbea5ffb76fb698aee4c6fe224c7fef07d03675c918a7823948ce442"
   },
   {
+    "path": "docs/figure_benchmark.md",
+    "bytes": 3460,
+    "sha256": "dd7836a29d5bb00cf4fb33a0ec930705f57c6285f4ee1e953a2702494a9f5de1"
+  },
+  {
+    "path": "docs/figure_benchmark_final.json",
+    "bytes": 658,
+    "sha256": "aa715ce0dfb7fec00ff0cf4ab930b27381eeb17407f39c282be00d4d6dd3d300"
+  },
+  {
+    "path": "docs/figure_benchmark_raw.json",
+    "bytes": 1321,
+    "sha256": "1dd5afa7b6748e48e430d842c8bca9f8b1dab496c4326b330df4301203fd74eb"
+  },
+  {
     "path": "export_presets.cfg",
-    "bytes": 3032,
-    "sha256": "fce8fc14faaf4c5d7103e26346a4507649024511c02c2d1adedcc0bd83583e46"
+    "bytes": 3033,
+    "sha256": "1f2ec476a03a9964093317cb05f4d188110d656373b51901552fb8ae396bbb88"
   },
   {
     "path": "main.tscn",
@@ -450,6 +475,16 @@
     "sha256": "a9e2616bf1c00e2ae95c9ff7efd24c69974d204bb03f21a430c10c1cea5506e0"
   },
   {
+    "path": "scripts/figure_mesh.gd",
+    "bytes": 5885,
+    "sha256": "6985fa544a9248d795e36a4890ade2ebd4b00bc22ac6b75fdcdbf9ccd1148cf7"
+  },
+  {
+    "path": "scripts/figure_mesh.gd.uid",
+    "bytes": 20,
+    "sha256": "32f234e871201757d8c7e3a2615704fc5a001ea2f3f975d0959cbd8689d94b5c"
+  },
+  {
     "path": "scripts/home.gd",
     "bytes": 5978,
     "sha256": "2ab70cab36381eaff6f4c42d5720e1b7b20face1021c237cf5726c48d8b11543"
@@ -461,8 +496,8 @@
   },
   {
     "path": "scripts/main.gd",
-    "bytes": 80180,
-    "sha256": "6cd28ec3bd4a0493d2e2b17a84b05a1ace056bbcd4ba38d71999bd52c088af9c"
+    "bytes": 85203,
+    "sha256": "99e00b1ec13b0bcf21c010fdac4596c2db5fad4b8638b474cdfe6e3290eb1d71"
   },
   {
     "path": "scripts/main.gd.uid",
@@ -498,6 +533,16 @@
     "path": "scripts/match_record.gd.uid",
     "bytes": 19,
     "sha256": "02151ac2e825a6a0c9e537aa2871c32771855b036194c7b9d5047e11e5dcc58c"
+  },
+  {
+    "path": "scripts/pawn_palette.gd",
+    "bytes": 5234,
+    "sha256": "27a5ab747a1c425f76a5b1fdb4c12b3980cc1bf00695586842606467ee631cc9"
+  },
+  {
+    "path": "scripts/pawn_palette.gd.uid",
+    "bytes": 18,
+    "sha256": "9e61e1a48b8113ac867f85298e9fa662558d9a81b8def340ead1ff620d9d869d"
   },
   {
     "path": "scripts/pieces.gd",
@@ -610,6 +655,16 @@
     "sha256": "1c4703381dcc85c5ae6a0d3a41e362c25fa4d6c46172410eac2b522ae3fc7c06"
   },
   {
+    "path": "tests/test_figure_mesh.gd",
+    "bytes": 4767,
+    "sha256": "bdc823acb70e8bbadf1935795b89cbf9b6bdc3200db85e37ea866bd0b8c8d966"
+  },
+  {
+    "path": "tests/test_figure_mesh.gd.uid",
+    "bytes": 20,
+    "sha256": "22404723716d3e2313c2923efa327e6788d1d58389684d91e2a9f988562e5ca2"
+  },
+  {
     "path": "tests/test_history_ui.gd",
     "bytes": 8606,
     "sha256": "cfc4438de9ab7e07a377c11b58e0c87f9fdd1bda111c3b90bd2b56fcddfcd28d"
@@ -631,8 +686,8 @@
   },
   {
     "path": "tests/test_hud.gd",
-    "bytes": 3353,
-    "sha256": "e7c8470001d20975b5c953d08d9eb52840693758cc5c3e227ce1b7b8364702d7"
+    "bytes": 4117,
+    "sha256": "ad0022a70024980826f02810608c477c8aae789ac97e8e0ec700177e7a6c9590"
   },
   {
     "path": "tests/test_hud.gd.uid",
@@ -658,6 +713,16 @@
     "path": "tests/test_outcomes.gd.uid",
     "bytes": 20,
     "sha256": "6aae010b4bbb96ea44900b05a0535eaca0ff9095fe821ce802422c6adc3d745c"
+  },
+  {
+    "path": "tests/test_pawn_palette.gd",
+    "bytes": 3684,
+    "sha256": "e66ab48634ab5cf1cdf2d5e2264a110504b098ed1f787fcc1eb9e991ec105366"
+  },
+  {
+    "path": "tests/test_pawn_palette.gd.uid",
+    "bytes": 20,
+    "sha256": "e5865696a5a61990cb79e87a8ba7b86023a24db9c41427fbf638a230f725688c"
   },
   {
     "path": "tests/test_portrait.gd",
@@ -718,6 +783,11 @@
     "path": "tests/test_workflows.gd.uid",
     "bytes": 20,
     "sha256": "1f0f00ead3619190608f2dd2cbb12d4f8d64febf42fb40f430f2c2ff1c57c6db"
+  },
+  {
+    "path": "tests/web_figure_benchmark.py",
+    "bytes": 5000,
+    "sha256": "4230774b028f42c5d0df01940dc40f768ed30bd46486d1c8b1eccd78dcca0973"
   },
   {
     "path": "tests/web_portrait_qa.py",

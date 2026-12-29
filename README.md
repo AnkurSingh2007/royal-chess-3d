@@ -1,5 +1,11 @@
-# Royal Chess 3D — preview 0.6.0
+# Royal Chess 3D — preview 0.7.0
 Royal Chess 3D is a local-only Android chess project inspired by the supplied Indian Royal Court visual references. This is a playable engineering preview, not the final professional art or commercial release.
+
+## What's new in 0.7.0
+- Complete static figure import preserves all visible nested meshes, transforms, material overrides, bounds and imported LODs; unsupported animation/skinning paths retain the existing procedural fallback. Floating tactical icons use the top of the complete figure.
+- Same-scene actual WebGL portrait A/B of the original pawns verifies a six-to-one palette material consolidation, preserving geometry and imported LODs. Measured draw calls fell by 240 in each tested view; no phone FPS claim. See [benchmark details](docs/figure_benchmark.md).
+- Original embroidered jade court panels, shallow instanced arch inlays and carved column bands add visual detail while keeping the renderer draw budget lower. Decoration fronts are disabled in Tactical view. Final measured WebGL draw calls 619 Court / 649 Tactical versus original 848 / 880 (about 27% fewer). The comparison is not a measured phone FPS gain.
+- All 16 headless suites passed, including exact pawn LOD/material checks and transformed multi-mesh crown/badge bounds. Final actual 390×844 Court and 360×800 Tactical render inspection and touch e2–e4 confirmed; the same signed Tactical package, versionCode 10, ARM64, portrait and unchanged offline engine. Physical Android install and sustained performance remain open; the v0.7.0 APK is an owner preview, not a public GitHub APK.
 
 ## What's new in 0.6.0
 - Completed matches now archive from a settled terminal state in an atomic, bounded local store (200 records / 4 MiB). New match IDs are independent of move lists; v4 saves carry stable identity, start date, mode and completed revision. Eligible legacy saves use retry-safe import identity, leaving the original bytes untouched until an ordinary active save. Unknown legacy dates/roles stay unknown.
@@ -58,6 +64,8 @@ godot --headless --path . --script res://tests/test_input.gd -- --fresh
 godot --headless --path . --script res://tests/test_portrait.gd -- --fresh
 godot --headless --path . --script res://tests/test_symbols.gd -- --fresh
 godot --headless --path . --script res://tests/test_hud.gd -- --fresh
+godot --headless --path . --script res://tests/test_figure_mesh.gd -- --fresh
+godot --headless --path . --script res://tests/test_pawn_palette.gd -- --fresh
 # Use isolated user data for the save migration test.
 XDG_DATA_HOME="$(mktemp -d /tmp/royal-home-test-data.XXXXXX)" godot --headless --path . --script res://tests/test_home.gd -- --isolated-home-test
 XDG_DATA_HOME="$(mktemp -d /tmp/royal-outcome-test-data.XXXXXX)" godot --headless --path . --script res://tests/test_outcomes.gd -- --isolated-outcome-test
