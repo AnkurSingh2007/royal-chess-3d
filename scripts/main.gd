@@ -7,6 +7,7 @@ const Puzzle=preload("res://scripts/puzzles.gd")
 const SAVE="user://royal_match_v1.json"
 const PREFS="user://royal_preferences.cfg"
 const HomeScreen=preload("res://scripts/home.gd")
+const Outcome=preload("res://scripts/match_outcome.gd")
 var game=Chess.new()
 var board_nodes:Dictionary={}
 var tile_nodes:Dictionary={}
@@ -69,6 +70,7 @@ var times:=[600.0,600.0]
 var increment:=0
 var time_limit:=600
 var game_result:=""
+var match_outcome:Dictionary={}
 var worker:Thread
 var thinking:=false
 var search_kind:=""
@@ -474,7 +476,8 @@ func _layout_portrait()->void:
 func _refresh_home()->void:
 	if not is_instance_valid(home):return
 	var mode:="AI match" if vs_ai else "Two-player match"
-	var details:="%s  •  %d moves  •  %s to move"%[mode,moves.size(),"Ivory" if game.side==1 else "Bronze"]
+	var move_word:="move" if moves.size()==1 else "moves"
+	var details:="%s  •  %d %s  •  %s to move"%[mode,moves.size(),move_word,"Ivory" if game.side==1 else "Bronze"]
 	if game_result!="":details="%s  •  %s"%[mode,game_result]
 	home.refresh(match_started,game_result!="",details,solved_ids.size(),puzzle_pack.size())
 func _show_home()->void:
@@ -671,9 +674,11 @@ func _commit(m:Dictionary,clear_redo:bool=true,auto_ai:bool=true)->bool:
 	_rebuild_pieces(m);_post_move();_save_game()
 	if auto_ai:_maybe_ai()
 	return true
+func _set_match_outcome(result:Dictionary)->void:
+	match_outcome=result.duplicate()
+	game_result=Outcome.label(match_outcome)
 func _post_move()->void:
-	var state:String=game.status()
-	if state not in ["Playing","Check"]:game_result=state
+	_set_match_outcome(game.terminal_outcome())
 	_refresh()
 func _refresh()->void:
 	if at_home:_refresh_home()
@@ -728,7 +733,7 @@ func _settle_clock(now_ms:int=Time.get_ticks_msec())->void:
 	times[idx]=maxf(0,times[idx]-elapsed)
 	_update_clocks()
 	if times[idx]<=0:
-		game_result="Draw · time (insufficient material)" if not game.could_mate(-game.side) else ("Bronze" if game.side==1 else "Ivory")+" wins on time"
+		_set_match_outcome(Outcome.clock_outcome(game,times,time_limit))
 		revision+=1;last_tick_ms=-1;_refresh();_save_game()
 func _process(delta:float)->void:
 	if not is_instance_valid(clock_white) or is_instance_valid(loading_layer):return
@@ -798,7 +803,7 @@ func _undo()->void:
 		var m:String=moves.pop_back();redo_moves.push_front(m);notation.pop_back();redo_clock.push_front(times.duplicate());
 		if not clock_history.is_empty():times=clock_history.pop_back()
 		game.undo()
-	revision+=1;game_result="";status_hint="";selected=-1;pending_promotion.clear();promo_panel.hide();_rebuild_pieces();last_tick_ms=Time.get_ticks_msec();_refresh();_save_game()
+	revision+=1;_set_match_outcome({});status_hint="";selected=-1;pending_promotion.clear();promo_panel.hide();_rebuild_pieces();last_tick_ms=Time.get_ticks_msec();_refresh();_save_game()
 func _redo()->void:
 	if at_home or thinking or redo_moves.is_empty():return
 	_settle_clock()
@@ -810,8 +815,11 @@ func _redo()->void:
 		for m in game.legal_moves():
 			if game.uci(m)==st:found=m;break
 		if found.is_empty():redo_moves.clear();break
-		_commit(found,false,false)
+		if not _commit(found,false,false):
+			redo_moves.push_front(st);break
 		if not redo_clock.is_empty():times=redo_clock.pop_front()
+		if match_outcome.is_empty():_set_match_outcome(Outcome.clock_outcome(game,times,time_limit))
+		if not match_outcome.is_empty():break
 	_refresh();_save_game();_maybe_ai()
 func _cycle_camera()->void:
 	camera_index=(camera_index+1)%3;_set_camera()
@@ -830,16 +838,17 @@ func _preset(index:int)->void:
 func _new_match()->void:
 	if puzzle_mode:_leave_puzzle();return
 	match_started=true
-	game=Chess.new();moves.clear();notation.clear();clock_history.clear();redo_moves.clear();redo_clock.clear();status_hint="";times=[float(time_limit),float(time_limit)];game_result="";selected=-1;selected_moves=[];pending_promotion.clear();promo_panel.hide()
+	game=Chess.new();moves.clear();notation.clear();clock_history.clear();redo_moves.clear();redo_clock.clear();status_hint="";times=[float(time_limit),float(time_limit)];_set_match_outcome({});selected=-1;selected_moves=[];pending_promotion.clear();promo_panel.hide()
 	revision+=1;_rebuild_pieces();_open_match();_save_game()
 func _claim_draw()->void:
-	if not thinking and game_result=="" and game.claimable():game_result="Draw · claimed";revision+=1;_refresh();_save_game()
+	_settle_clock()
+	if not at_home and not puzzle_mode and not thinking and game_result=="" and game.claimable():_set_match_outcome({"reason":"claimed_draw","winner":0});revision+=1;_refresh();_save_game()
 func _save_game()->void:
 	if not match_started or puzzle_mode or OS.get_cmdline_user_args().has("--fresh") or OS.get_cmdline_user_args().has("--smoke"):return
 	var temp:=SAVE+".tmp"
 	var f:=FileAccess.open(temp,FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"version":2,"started":true,"moves":moves,"times":times,"clock_history":clock_history,"limit":time_limit,"increment":increment,"vs_ai":vs_ai,"difficulty":ai_depth,"result":game_result}))
+		f.store_string(JSON.stringify({"version":3,"started":true,"outcome":match_outcome,"moves":moves,"times":times,"clock_history":clock_history,"limit":time_limit,"increment":increment,"vs_ai":vs_ai,"difficulty":ai_depth,"result":game_result}))
 		f.flush();f.close()
 		DirAccess.rename_absolute(ProjectSettings.globalize_path(temp),ProjectSettings.globalize_path(SAVE))
 func _load_game()->void:
@@ -849,10 +858,10 @@ func _load_game()->void:
 	var obj=JSON.parse_string(f.get_as_text())
 	if not obj is Dictionary or not obj.get("moves") is Array or obj["moves"].size()>1000:return
 	var version:Variant=obj.get("version")
-	if not (version is int or version is float) or (version!=1 and version!=2):return
+	if not (version is int or version is float) or (version!=1 and version!=2 and version!=3):return
 	var p=Chess.new();var log_:Array[String]=[];var san_log:Array[String]=[]
 	for st in obj["moves"]:
-		if not st is String:return
+		if not st is String or p.insufficient() or p.halfmove>=150 or p.repetition()>=5:return
 		var found:Dictionary={}
 		for m in p.legal_moves():
 			if p.uci(m)==st:found=m;break
@@ -869,14 +878,14 @@ func _load_game()->void:
 	# Old versions auto-saved an untouched board on startup; do not call
 	# it a real match. Version 2 records an explicit start, including zero moves.
 	if version==1 and log_.is_empty():return
-	if version==2 and obj.get("started")!=true:return
+	if version>=2 and obj.get("started")!=true:return
 	match_started=true
 	game=p;moves=log_;notation=san_log;times=[float(tt[0]),float(tt[1])]
 	clock_history.clear()
 	var ch=obj.get("clock_history",[])
 	if ch is Array and ch.size()==moves.size():
 		for pair in ch:
-			if pair is Array and pair.size()==2 and (pair[0] is float or pair[0] is int) and (pair[1] is float or pair[1] is int):clock_history.append([float(pair[0]),float(pair[1])])
+			if pair is Array and pair.size()==2 and pair.all(func(x:Variant)->bool:return (x is float or x is int) and is_finite(float(x)) and x>=0 and x<=86400):clock_history.append([float(pair[0]),float(pair[1])])
 			else:clock_history.clear();break
 	if clock_history.size()!=moves.size():
 		clock_history.clear()
@@ -888,10 +897,7 @@ func _load_game()->void:
 	var stored_mode:Variant=obj.get("vs_ai",true)
 	vs_ai=stored_mode if stored_mode is bool else true
 	preset_selector.select(0 if time_limit==600 else 1 if time_limit==180 else 2 if time_limit==1800 else 3)
-	var st:String=game.status()
-	if st not in ["Playing","Check"]:game_result=st
-	if time_limit>0 and (times[0]==0 or times[1]==0):game_result="Match ended on time"
-	if obj.get("result")=="Draw · claimed" and game.claimable():game_result="Draw · claimed"
+	_set_match_outcome(Outcome.restore(game,times,time_limit,obj,int(version)))
 func _load_puzzles()->void:
 	var f:=FileAccess.open("res://assets/puzzles.json",FileAccess.READ)
 	if f:
@@ -906,7 +912,7 @@ func _toggle_puzzles()->void:
 	if puzzle_mode:_leave_puzzle();return
 	_settle_clock();_save_game()
 	puzzle_from_home=at_home
-	match_state={"game":game,"moves":moves.duplicate(),"notation":notation.duplicate(),"clock_history":clock_history.duplicate(true),"redo_moves":redo_moves.duplicate(),"redo_clock":redo_clock.duplicate(true),"times":times.duplicate(),"limit":time_limit,"increment":increment,"vs_ai":vs_ai,"result":game_result}
+	match_state={"game":game,"moves":moves.duplicate(),"notation":notation.duplicate(),"clock_history":clock_history.duplicate(true),"redo_moves":redo_moves.duplicate(),"redo_clock":redo_clock.duplicate(true),"times":times.duplicate(),"limit":time_limit,"increment":increment,"vs_ai":vs_ai,"result":game_result,"outcome":match_outcome.duplicate()}
 	puzzle_mode=true;time_limit=0;vs_ai=false;settings_panel.hide();_start_puzzle(puzzle_cursor);_open_match()
 func _puzzle_theme(i:int)->void:
 	var theme:String=["mateIn1","mateIn2","fork","pin","skewer"][i]
@@ -917,7 +923,7 @@ func _start_puzzle(i:int)->void:
 	if puzzle_pack.is_empty():return
 	puzzle_cursor=posmod(i,puzzle_pack.size());puzzle=Puzzle.new()
 	if not puzzle.start(puzzle_pack[puzzle_cursor]):puzzle_message="Puzzle unavailable";_refresh();return
-	game=puzzle.position;moves=[];notation=[];game_result="";selected=-1;selected_moves=[];pending_promotion.clear();promo_panel.hide()
+	game=puzzle.position;moves=[];notation=[];_set_match_outcome({});selected=-1;selected_moves=[];pending_promotion.clear();promo_panel.hide()
 	puzzle_message="Puzzle %d / %d · %s"%[puzzle_cursor+1,puzzle_pack.size(),puzzle.row["theme"]]
 	revision+=1;_rebuild_pieces();_refresh()
 func _submit_puzzle(m:Dictionary)->void:
@@ -943,7 +949,7 @@ func _leave_puzzle()->void:
 	if not puzzle_mode:return
 	puzzle_mode=false;game=match_state["game"];moves.assign(match_state["moves"]);notation.assign(match_state["notation"])
 	clock_history.assign(match_state["clock_history"]);redo_moves.assign(match_state["redo_moves"]);redo_clock.assign(match_state["redo_clock"])
-	times=match_state["times"];time_limit=match_state["limit"];increment=match_state["increment"];vs_ai=match_state["vs_ai"];game_result=match_state["result"]
+	times=match_state["times"];time_limit=match_state["limit"];increment=match_state["increment"];vs_ai=match_state["vs_ai"];_set_match_outcome(match_state["outcome"])
 	match_state.clear();selected=-1;selected_moves=[];puzzle_message="";revision+=1
 	pending_promotion.clear();promo_panel.hide();settings_panel.hide();_rebuild_pieces()
 	if puzzle_from_home:_show_home()

@@ -307,13 +307,24 @@ func repetition()->int:
 	return recent.count(key())
 func claimable()->bool:
 	return halfmove>=100 or repetition()>=3
-func status()->String:
+func terminal_outcome()->Dictionary:
 	var moves:=legal_moves()
-	if moves.is_empty():return ("Black" if side==1 else "White")+" wins by checkmate" if in_check(side) else "Draw · stalemate"
-	if insufficient():return "Draw · insufficient material"
-	if halfmove>=150:return "Draw · 75-move rule"
-	if repetition()>=5:return "Draw · fivefold repetition"
-	return "Check" if in_check(side) else "Playing"
+	if moves.is_empty():
+		if in_check(side):return {"reason":"checkmate","winner":-side}
+		return {"reason":"stalemate","winner":0}
+	if insufficient():return {"reason":"insufficient_material","winner":0}
+	if halfmove>=150:return {"reason":"seventy_five_moves","winner":0}
+	if repetition()>=5:return {"reason":"fivefold_repetition","winner":0}
+	return {}
+func status()->String:
+	var result:=terminal_outcome()
+	match result.get("reason",""):
+		"checkmate":return ("White" if result["winner"]==1 else "Black")+" wins by checkmate"
+		"stalemate":return "Draw · stalemate"
+		"insufficient_material":return "Draw · insufficient material"
+		"seventy_five_moves":return "Draw · 75-move rule"
+		"fivefold_repetition":return "Draw · fivefold repetition"
+		_:return "Check" if in_check(side) else "Playing"
 func perft(depth:int)->int:
 	if depth==0:return 1
 	var count:=0

@@ -6,13 +6,13 @@
   },
   {
     "path": "QUALITY.md",
-    "bytes": 2112,
-    "sha256": "256a3df5ac8a323cafaa90c74938bf57cfb1776a8a044e0a1da24236535e31fd"
+    "bytes": 2277,
+    "sha256": "6e1db677db3f75a5c56bfbea598bfb965740a9ef72855868acd011cc0d7025a4"
   },
   {
     "path": "README.md",
-    "bytes": 6685,
-    "sha256": "314da6c6ed80e5f59068d6bc491f085d4d5ef12db38f413b4044c6ff25b466b7"
+    "bytes": 7167,
+    "sha256": "71d3f0ecc632b267fac922f5827d375d2fc938113f8d67f1d8dd041f8cec33c7"
   },
   {
     "path": "addons/royal_engine/plugin.cfg",
@@ -441,8 +441,8 @@
   },
   {
     "path": "scripts/chess.gd",
-    "bytes": 12749,
-    "sha256": "49535ade15d48a2601649b7f30a622268cf4006ecd535898700a874491e12e2c"
+    "bytes": 13224,
+    "sha256": "60d7d28edb19ec0590d399fd2f0cd08a3056bd26cb700e1a4cc164fbd03be2c8"
   },
   {
     "path": "scripts/chess.gd.uid",
@@ -461,13 +461,23 @@
   },
   {
     "path": "scripts/main.gd",
-    "bytes": 54401,
-    "sha256": "da8c9eb6ceff949997b6d31962b1f665e408fe8a25ab036db02e5579fd782ffe"
+    "bytes": 54834,
+    "sha256": "cd6d2d92d36502c72a6892eecd11b080626a7ac116ff18d1be728bf4350ad2eb"
   },
   {
     "path": "scripts/main.gd.uid",
     "bytes": 20,
     "sha256": "1db7862dc97f0b227629010f05097099dbb5f94d55c824028c6425fc5330a20b"
+  },
+  {
+    "path": "scripts/match_outcome.gd",
+    "bytes": 2487,
+    "sha256": "542f1171e673159f84229c1eb90dfb0ace42b028bf34b86a119d808167a3fc16"
+  },
+  {
+    "path": "scripts/match_outcome.gd.uid",
+    "bytes": 20,
+    "sha256": "cfff70e7e691e8c51642eb536843c9d4e71e4ad6b9900977c57cf627ff8ed49b"
   },
   {
     "path": "scripts/pieces.gd",
@@ -571,8 +581,8 @@
   },
   {
     "path": "tests/test_home.gd",
-    "bytes": 5162,
-    "sha256": "4972cc842b3e6498543292b76d65a460ac97a0c33fbbb2fba80fcd1e62924442"
+    "bytes": 5181,
+    "sha256": "8a5ce65513e82d3127913ccc24cf423351f2aa3f03855e1d4c1080edde04c36b"
   },
   {
     "path": "tests/test_home.gd.uid",
@@ -588,6 +598,16 @@
     "path": "tests/test_input.gd.uid",
     "bytes": 19,
     "sha256": "aedc0b641bb7bc032280518bda43d29cf4f1440f5e53cf5f5df6cb9e256cc064"
+  },
+  {
+    "path": "tests/test_outcomes.gd",
+    "bytes": 6382,
+    "sha256": "169e6f86574a9c97d100a7350e5104e3c68a8ed17d6746213f3a616e66eed54d"
+  },
+  {
+    "path": "tests/test_outcomes.gd.uid",
+    "bytes": 20,
+    "sha256": "6aae010b4bbb96ea44900b05a0535eaca0ff9095fe821ce802422c6adc3d745c"
   },
   {
     "path": "tests/test_portrait.gd",

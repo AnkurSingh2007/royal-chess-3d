@@ -1,6 +1,9 @@
 # Royal Chess 3D — public preview 0.4.0
 Royal Chess 3D is a local-only Android chess project inspired by the supplied Indian Royal Court visual references. This is a playable engineering preview, not the final professional art or commercial release.
 
+## Main branch development (next preview)
+- Versioned match outcomes now retain checkmate winners, time wins, time draws and claimed draws across reload, using stable Ivory/Bronze side IDs and validated board/clock state. Ambiguous historical clocks never invent a winner. The pinned v0.4.0 release branch remains unchanged.
+
 ## What's new in 0.4.0
 - A new portrait home screen with Play AI, Two players, Puzzles, Settings and an honest Continue/View last match action. Starting a new match explicitly confirms replacement of an existing match.
 - The clock waits on Home and in background, uses monotonic foreground elapsed time rather than render-frame delta, and discards stale engine results when leaving play. Existing played v1 saves migrate; empty automatic saves are not misrepresented as started matches.
@@ -46,6 +49,7 @@ godot --headless --path . --script res://tests/test_portrait.gd -- --fresh
 godot --headless --path . --script res://tests/test_symbols.gd -- --fresh
 # Use isolated user data for the save migration test.
 XDG_DATA_HOME="$(mktemp -d /tmp/royal-home-test-data.XXXXXX)" godot --headless --path . --script res://tests/test_home.gd -- --isolated-home-test
+XDG_DATA_HOME="$(mktemp -d /tmp/royal-outcome-test-data.XXXXXX)" godot --headless --path . --script res://tests/test_outcomes.gd -- --isolated-outcome-test
 godot --headless --path . -- --smoke
 godot --headless --path . --script res://tests/test_stockfish.gd -- /absolute/path/to/verified/stockfish19
 ```
