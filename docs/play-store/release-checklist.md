@@ -1,0 +1,32 @@
+# Release checklist
+
+## Product gate
+- [ ] Complete original piece silhouettes and faction readability in court, overhead and low cameras. Validate crowded ranks and captures; retain clear floating symbols.
+- [ ] Polish portrait onboarding, settings, game transitions, puzzles, history, accessibility and no-motion mode. Inspect actual handset screenshots.
+- [ ] Pass rule/AI/save/archive/puzzle/clock/input/regression suites. Test offline native engine handshake, app background/restore, force-stop, low memory, sound, thermal/battery and actual frame times.
+- [ ] Review asset provenance; verify no user-supplied private artwork or unlicensed third-party material is shipped.
+- [ ] Check production privacy notice, accessible policy link, credits, exact corresponding Stockfish source, and any runtime notices.
+
+## Android distribution gate
+- [ ] Choose permanent package ID, publisher name, contact, version and signing plan; never upload the preview/debug package or signing key as production.
+- [ ] Export non-debug Android App Bundle (AAB), target API 36 per the verified 2026 requirements; 64-bit ARM, native 16 KB compatibility; validate the bundle and generated APKs.
+- [ ] Verify manifest, permissions, certificate, app bundle modules, engine extraction and executable bytes. Test Play-generated APK on physical Android; check updates with realistic local saves.
+- [ ] Create internal testing release only after approval; check Play pre-launch report. For qualifying new personal accounts, meet the closed testing requirements (12 opted-in testers for 14 continuous days before applying for production access).
+
+## Store and compliance gate
+- [ ] Confirm public support email, developer identity, country/region availability, free/paid decision, intended audience and content rating responses.
+- [ ] Verify Data safety answers against the exact signed AAB and all embedded SDKs. No automatic assumption of no collection.
+- [ ] Publish approved policy on a public, accessible, non-editable HTTPS page; include it in app and Play listing.
+- [ ] Submit approved 512x512 icon, 1024x500 feature graphic, at least two accurate gameplay screenshots (prefer 3+ actual 1080x1920 handset portraits); no invented gameplay.
+- [ ] Complete App content forms, store copy, app access instructions, advertising declaration and applicable declarations; check final requirements in Console.
+- [ ] Obtain owner approval of release, store listing, payment decisions and rollout. Monitor crashes and feedback after release.
+
+## Official references (checked Dec 29, 2026)
+- Target API: https://support.google.com/googleplay/android-developer/answer/11926878
+- Bundles: https://developer.android.com/guide/app-bundle
+- Signing: https://developer.android.com/studio/publish/app-signing
+- Native page size: https://developer.android.com/guide/practices/page-sizes
+- Data safety and privacy: https://support.google.com/googleplay/android-developer/answer/10144311
+- App content: https://support.google.com/googleplay/android-developer/answer/9859455
+- Personal-account test requirements: https://support.google.com/googleplay/android-developer/answer/14151465
+- Store assets: https://support.google.com/googleplay/android-developer/answer/9866151

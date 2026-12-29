@@ -22,3 +22,13 @@ by observed defects and measured improvements, not version numbers.
 
 Physical-device testing remains an open gate; this document is a quality
 plan, not evidence that all milestones are done.
+
+## Google Play launch gate
+The owner has prioritized a full Play Store release. Maintain the
+[release preparation kit](docs/play-store/README.md): verified non-debug AAB,
+actual Android testing, exact engine licensing and artifact audit, production
+identity/signing, approved privacy and Data safety, accurate store assets,
+rating/audience, accessibility and rollout approval. The preview's in-app
+privacy notice is readable offline; replace the placeholders with an approved
+public policy and support contact before store submission. Do not represent
+a debug APK, draft policy or WebGL render as a finished Play release.

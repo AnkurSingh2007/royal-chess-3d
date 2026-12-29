@@ -6,8 +6,8 @@
   },
   {
     "path": "QUALITY.md",
-    "bytes": 3736,
-    "sha256": "082fc8b57bcc84d2b2b50755493d1d45e61ed82916eed996d1fd7150b3833095"
+    "bytes": 4359,
+    "sha256": "c13d2fe0be9ebe01dc746fb50223baf6c6e61d014623d579507f40c97b7dc461"
   },
   {
     "path": "README.md",
@@ -295,14 +295,19 @@
     "sha256": "c5d17a01eb0d928bd38686a6ab04905a28f673d333c003998d6cadb159cb7088"
   },
   {
+    "path": "assets/privacy_notice.txt",
+    "bytes": 1800,
+    "sha256": "d41d9c1e93ed370bdbe0d011882935c1aa6302ee692424bec79362181d93604d"
+  },
+  {
     "path": "assets/puzzles.json",
     "bytes": 117116,
     "sha256": "11a660f634d2929c7590d655a728055ea41510158eeaf45ef75e2373b62a68fd"
   },
   {
     "path": "assets/stockfish-credits.txt",
-    "bytes": 441,
-    "sha256": "5f1f80972f5987c4563df8a924d1b3b19f6e17eccc9e5718504d51c9ded50927"
+    "bytes": 587,
+    "sha256": "69900a6bc00143925fb1ce8bb5b8e5cde97694f7b6f911b9d4ab9c241772ce5b"
   },
   {
     "path": "assets/symbols/bronze_bishop.svg",
@@ -455,6 +460,66 @@
     "sha256": "808d1c39f6ee6dab580fe335b548816390c5e6ee8f483d1c02c2b34f6a84e616"
   },
   {
+    "path": "docs/play-store/README.md",
+    "bytes": 1037,
+    "sha256": "6e86db16d13e44b2927209fb3343838061170752f5c9a03d0bd40c096e8ff2c8"
+  },
+  {
+    "path": "docs/play-store/assets.md",
+    "bytes": 759,
+    "sha256": "d570a1692c116f8f952887273104b7e83f9483ec5b76cfff4f991035d325c3cd"
+  },
+  {
+    "path": "docs/play-store/data-safety.md",
+    "bytes": 1181,
+    "sha256": "65197da02037eef220f6e566d266c8b2a5636d8338ea8428476594aa70734392"
+  },
+  {
+    "path": "docs/play-store/feature-graphic.svg",
+    "bytes": 3522,
+    "sha256": "83554ea0090bb2de2882fd9b332b658e32b0482e13f7422ff80913248d161ac5"
+  },
+  {
+    "path": "docs/play-store/feature-graphic.svg.import",
+    "bytes": 1166,
+    "sha256": "8512caf4d410a2f38db95cd0dc251be3cfd053592474c5479d2812c1a8fd0159"
+  },
+  {
+    "path": "docs/play-store/licenses.md",
+    "bytes": 1394,
+    "sha256": "d2f5132126e6a020d09130ac9fffe6828af58b127b23f01198ec08bc82f911f4"
+  },
+  {
+    "path": "docs/play-store/player-guide.md",
+    "bytes": 885,
+    "sha256": "4cf48b4ac7b33c58fbb400750fd90509c668f04564a8c86dfdb4a713bbc999e0"
+  },
+  {
+    "path": "docs/play-store/privacy-policy-draft.html",
+    "bytes": 2170,
+    "sha256": "81ed3078367753cdc38e4f1ffe3324e83975ba3a9bf1f9a996d508d5b895d6ad"
+  },
+  {
+    "path": "docs/play-store/privacy-policy-draft.md",
+    "bytes": 1789,
+    "sha256": "d013959e79b6c9dc6062e372d6b5c9cb12b211736324c07a13ac4732e2f6f71e"
+  },
+  {
+    "path": "docs/play-store/release-checklist.md",
+    "bytes": 3231,
+    "sha256": "d043cf5946a4281f52f2e45477ba2560eabf90215ff13f72c3f4d8459aec8db3"
+  },
+  {
+    "path": "docs/play-store/store-listing.md",
+    "bytes": 1131,
+    "sha256": "edc1265b81a603c0787ed4ee46755c24f5122f905e93d57fdfca8afe9461a3f0"
+  },
+  {
+    "path": "docs/play-store/test-plan.md",
+    "bytes": 1465,
+    "sha256": "a3ddfe067be0e1f77f1ad82c5bb43c4a89d369dd030087847d683bc070cbbd87"
+  },
+  {
     "path": "export_presets.cfg",
     "bytes": 3033,
     "sha256": "4a7997e1768dfc2d123419f75238738587ad43421d10e28aabb00a81961d1541"
@@ -511,8 +576,8 @@
   },
   {
     "path": "scripts/main.gd",
-    "bytes": 89418,
-    "sha256": "c55e7544204969add3fc4aac2423d4946c3742d31f041eec4b82bf16b2b453ba"
+    "bytes": 92316,
+    "sha256": "5fcbcb620ea361fd308fe0a26409c627f7772c26ca4725d7aab025d073322a9b"
   },
   {
     "path": "scripts/main.gd.uid",
@@ -758,6 +823,16 @@
     "path": "tests/test_portrait.gd.uid",
     "bytes": 20,
     "sha256": "26c1dc1a816a75d0e6a5e9181f931098342ede3683cf0408af304f3429c73129"
+  },
+  {
+    "path": "tests/test_privacy_ui.gd",
+    "bytes": 1898,
+    "sha256": "ae04728049bed7477d3323a6625ac6b274d09514114d1d5f8040440ebe55d71e"
+  },
+  {
+    "path": "tests/test_privacy_ui.gd.uid",
+    "bytes": 20,
+    "sha256": "7e534017b270bee49f4e8ba49309481e0c7ecf5e24c04fc895ef6a947711b7ae"
   },
   {
     "path": "tests/test_puzzles.gd",

@@ -157,6 +157,11 @@ var history_screen:PanelContainer
 var history_rows:VBoxContainer
 var history_status:Label
 var history_scroll:ScrollContainer
+var privacy_dialog:ColorRect
+var privacy_body:PanelContainer
+var privacy_scroll:ScrollContainer
+var privacy_text:Label
+var privacy_close:Button
 var pgn_dialog:ColorRect
 var pgn_body:PanelContainer
 var pgn_text:TextEdit
@@ -636,6 +641,7 @@ func _build_ui()->void:
 	_apply_quality(graphics_quality)
 	motion_toggle=CheckButton.new();motion_toggle.text="Reduce motion";motion_toggle.button_pressed=reduced_motion;motion_toggle.custom_minimum_size.y=54;settings.add_child(motion_toggle);motion_toggle.toggled.connect(_motion_chosen)
 	_button(settings,"Controls / help",_show_help)
+	_button(settings,"Privacy & local data",_show_privacy)
 	_button(settings,"Engine licenses",_show_credits)
 	_button(settings,"Close",_toggle_settings)
 	debug_label=_label(settings,"Local alpha-beta · offline",11,Color("#a0b398"));debug_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -681,8 +687,34 @@ func _build_ui()->void:
 	_button(export_actions,"Close",func():pgn_dialog.hide())
 	for button in export_actions.get_children():button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	pgn_dialog.hide()
+	_build_privacy_ui()
 	ui.resized.connect(_layout_portrait)
 	_layout_portrait()
+func _build_privacy_ui()->void:
+	# The notice is bundled as offline text; no external connection is
+	# needed to read it. A future production release must also link its
+	# approved public policy and contact details.
+	privacy_dialog=ColorRect.new();privacy_dialog.color=Color(0.015,0.035,0.025,0.85);privacy_dialog.mouse_filter=Control.MOUSE_FILTER_STOP;ui.add_child(privacy_dialog)
+	privacy_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	privacy_body=PanelContainer.new();privacy_body.add_theme_stylebox_override("panel",_panel_style(Color("#10291f"),Color("#c9a66b"),20));privacy_dialog.add_child(privacy_body)
+	var body:=VBoxContainer.new();body.add_theme_constant_override("separation",12);privacy_body.add_child(body)
+	_label(body,"ROYAL CHESS  ·  TRUST & SAFETY",18,Color("#c9ab78"))
+	_label(body,"Privacy & local data",31)
+	var intro:=_label(body,"Read offline. No login required.",21,Color("#d8e2cf"));intro.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	privacy_scroll=ScrollContainer.new();privacy_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;privacy_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;body.add_child(privacy_scroll)
+	var content:=VBoxContainer.new();content.size_flags_horizontal=Control.SIZE_EXPAND_FILL;content.add_theme_constant_override("separation",10);privacy_scroll.add_child(content)
+	var notice:=FileAccess.get_file_as_string("res://assets/privacy_notice.txt")
+	privacy_text=_label(content,notice if not notice.is_empty() else "Privacy notice unavailable in this build.",23,Color("#f4e5c8"))
+	privacy_text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;privacy_text.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	# Labels ignore pointer events, allowing the scroll container to handle
+	# swipes while the overlay blocks touches on the underlying board.
+	privacy_close=_button(body,"Close",_close_privacy)
+	privacy_close.add_theme_stylebox_override("normal",_panel_style(Color("#d9b169"),Color("#f3d594"),10));privacy_close.add_theme_color_override("font_color",Color("#251b0d"))
+	privacy_dialog.hide()
+func _show_privacy()->void:
+	privacy_dialog.show();privacy_scroll.scroll_vertical=0;_layout_portrait()
+func _close_privacy()->void:
+	privacy_dialog.hide()
 func _safe_insets()->Vector4:
 	# DisplayServer returns physical screen coordinates; scale only the cut-out
 	# portion outside the actual window. A window already inset receives zero.
@@ -711,6 +743,10 @@ func _layout_portrait()->void:
 		var w:=minf(648.0,ui.size.x-48-insets.x-insets.z)
 		var h:=minf(840.0,ui.size.y-48-insets.y-insets.w)
 		pgn_body.size=Vector2(w,h);pgn_body.position=Vector2((ui.size.x-insets.x-insets.z-w)*0.5+insets.x,(ui.size.y-insets.y-insets.w-h)*0.5+insets.y)
+	if is_instance_valid(privacy_body):
+		var w:=minf(672.0,ui.size.x-48-insets.x-insets.z)
+		var h:=minf(1060.0,ui.size.y-48-insets.y-insets.w)
+		privacy_body.size=Vector2(w,h);privacy_body.position=Vector2((ui.size.x-insets.x-insets.z-w)*0.5+insets.x,(ui.size.y-insets.y-insets.w-h)*0.5+insets.y)
 	if is_instance_valid(camera):
 		var base_size:=10.1 if camera_index==0 else 9.6
 		camera.size=base_size*maxf(1.0,ui.size.x/720.0)
@@ -1062,7 +1098,7 @@ func _hit_square(pos:Vector2)->int:
 	return best
 func _input(event:InputEvent)->void:
 	if reviewing or at_home or is_instance_valid(loading_layer) or not is_instance_valid(camera) or not is_instance_valid(settings_panel):return
-	if game_result!="" or thinking or settings_panel.visible or new_match_dialog.visible or credits_dialog.visible or analysis_dialog.visible or help_dialog.visible or not pending_promotion.is_empty() or (vs_ai and game.side==-1):return
+	if game_result!="" or thinking or settings_panel.visible or privacy_dialog.visible or new_match_dialog.visible or credits_dialog.visible or analysis_dialog.visible or help_dialog.visible or not pending_promotion.is_empty() or (vs_ai and game.side==-1):return
 	var pos:Vector2
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed:pos=event.position
 	elif event is InputEventScreenTouch and event.pressed:pos=event.position
@@ -1214,6 +1250,9 @@ func _analysis()->void:
 	if not puzzle_mode and not thinking and game_result=="":_search("analysis")
 func _unhandled_key_input(event:InputEvent)->void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:return
+	if privacy_dialog.visible:
+		if event.keycode==KEY_ESCAPE:_close_privacy()
+		get_viewport().set_input_as_handled();return
 	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--royal-art") and OS.get_cmdline_user_args().has("--fresh") and not at_home:
 		if event.keycode==KEY_F7:
 			_debug_art_fixture();get_viewport().set_input_as_handled();return

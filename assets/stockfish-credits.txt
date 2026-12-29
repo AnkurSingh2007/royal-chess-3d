@@ -3,4 +3,5 @@ Separate local UCI subprocess; not linked into Royal Chess game logic.
 Source: https://github.com/official-stockfish/Stockfish/tree/sf_19
 Exact corresponding source + NNUE + build recipe distributed in the accompanying
 RoyalChess3D-Stockfish19-corresponding-source.zip.
+Exact source archive: https://github.com/AnkurSingh2007/royal-chess-3d/releases/download/v0.3.1/RoyalChess3D-Stockfish19-corresponding-source.zip
 No warranty. The game's own prototype local alpha-beta opponent is labeled separately.
