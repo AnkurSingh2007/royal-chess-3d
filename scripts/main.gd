@@ -18,6 +18,20 @@ var ui:Control
 var hud_panels:Array[Control]=[]
 var hud_origins:Dictionary={}
 var bottom_panel:PanelContainer
+var eval_panel:PanelContainer
+var review_panel:PanelContainer
+var review_title:Label
+var review_move:Label
+var review_first:Button
+var review_back:Button
+var review_next:Button
+var review_last:Button
+var review_camera:Button
+var reviewing:=false
+var review_position:RoyalPosition
+var review_moves:Array[String]=[]
+var review_notation:Array[String]=[]
+var review_ply:=0
 var turn_label:Label
 var status_label:Label
 var clock_white:Label
@@ -331,6 +345,7 @@ func _set_camera()->void:
 	camera_initialized=true
 	camera.make_current()
 	if camera_button:camera_button.text=["Court","Tactical","South"][camera_index]
+	if review_camera:review_camera.text=["Court","Tactical","South"][camera_index]
 	_sync_piece_symbols()
 func _load_preferences()->void:
 	if OS.get_cmdline_user_args().has("--fresh"):return
@@ -383,7 +398,7 @@ func _build_ui()->void:
 	_label(lc,"IVORY   /   PLAYER",18,Color("#e5c489"));clock_white=_label(lc,"10:00",40)
 	var right:=_ui_panel(Rect2(367,106,335,111));var rc:=VBoxContainer.new();right.add_child(rc)
 	_label(rc,"BRONZE   /   OFFLINE",18,Color("#e5c489"));clock_black=_label(rc,"10:00",40)
-	var bar:=_ui_panel(Rect2(18,228,684,60));var bc:=HBoxContainer.new();bar.add_child(bc)
+	var bar:=_ui_panel(Rect2(18,228,684,60));eval_panel=bar;var bc:=HBoxContainer.new();bar.add_child(bc)
 	
 	_label(bc,"EVAL",17,Color("#d9b66b"))
 	var rail:=Control.new();rail.custom_minimum_size=Vector2(505,30);rail.size_flags_horizontal=Control.SIZE_EXPAND_FILL;bc.add_child(rail)
@@ -406,6 +421,22 @@ func _build_ui()->void:
 	_button(actions,"Settings",_toggle_settings)
 	_button(actions,"Home",_go_home)
 	for child in actions.get_children():child.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	# Read-only replay has its own dock, never the live move/undo controls.
+	review_panel=_ui_panel(Rect2(18,971,684,291))
+	var review_dock:=VBoxContainer.new();review_dock.add_theme_constant_override("separation",8);review_panel.add_child(review_dock)
+	review_title=_label(review_dock,"Final result",24,Color("#f0d19a"));review_title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	review_move=_label(review_dock,"Starting position",20,Color("#bbd2bd"))
+	var navigation:=HBoxContainer.new();navigation.add_theme_constant_override("separation",8);review_dock.add_child(navigation)
+	review_first=_button(navigation,"First",_seek_review.bind(0))
+	review_back=_button(navigation,"Back",func():_seek_review(review_ply-1))
+	review_next=_button(navigation,"Next",func():_seek_review(review_ply+1))
+	review_last=_button(navigation,"Last",func():_seek_review(review_moves.size()))
+	for child in navigation.get_children():child.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var review_actions:=HBoxContainer.new();review_dock.add_child(review_actions)
+	review_camera=_button(review_actions,["Court","Tactical","South"][camera_index],_cycle_camera)
+	_button(review_actions,"Home",_go_home)
+	for child in review_actions.get_children():child.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	review_panel.hide()
 	settings_panel=_ui_panel(Rect2(40,305,640,680),Color(0.045,0.10,0.08,0.98))
 	var scroll:=ScrollContainer.new();scroll.custom_minimum_size=Vector2(0,590);scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;settings_panel.add_child(scroll)
 	var settings:=VBoxContainer.new();settings.size_flags_horizontal=Control.SIZE_EXPAND_FILL;settings.add_theme_constant_override("separation",7);scroll.add_child(settings)
@@ -468,7 +499,7 @@ func _layout_portrait()->void:
 	var extra:float=maxf(0,ui.size.y-1280.0)
 	for panel in hud_panels:
 		var origin:Vector2=hud_origins[panel]
-		panel.position=origin+Vector2(xoff,extra-insets.w if panel==bottom_panel else extra*0.5+(insets.y-insets.w)*0.5 if panel==promo_panel or panel==settings_panel else insets.y)
+		panel.position=origin+Vector2(xoff,extra-insets.w if panel==bottom_panel or panel==review_panel else extra*0.5+(insets.y-insets.w)*0.5 if panel==promo_panel or panel==settings_panel else insets.y)
 	if is_instance_valid(home):home.set_safe_area(insets)
 	if is_instance_valid(camera):
 		var base_size:=10.35 if camera_index==0 else 9.6
@@ -487,10 +518,13 @@ func _show_home()->void:
 func _open_match()->void:
 	at_home=false;home.hide()
 	for panel in hud_panels:
-		panel.visible=panel!=settings_panel and panel!=promo_panel
+		panel.visible=panel!=settings_panel and panel!=promo_panel and panel!=review_panel
 	last_tick_ms=Time.get_ticks_msec();_layout_portrait();_refresh()
 func _go_home()->void:
 	if at_home:return
+	if reviewing:
+		reviewing=false;review_position=null;review_moves.clear();review_notation.clear()
+		_rebuild_pieces();_show_home();return
 	if puzzle_mode:
 		puzzle_from_home=true;_leave_puzzle();return
 	_settle_clock()
@@ -499,19 +533,61 @@ func _go_home()->void:
 	_selection(-1);pending_promotion.clear();promo_panel.hide()
 	_save_game();_show_home()
 func _continue_match()->void:
-	if not match_started:return
+	if not match_started or not at_home:return
+	if not match_outcome.is_empty():_open_review();return
 	_open_match();_maybe_ai()
+
+func _open_review()->void:
+	if not match_started or puzzle_mode or match_outcome.is_empty() or reviewing:return
+	# The live game, clocks, notation and save remain untouched. Clone the
+	# recorded undo stack too, so even First is a cheap deterministic seek.
+	if game.history.size()!=moves.size() or notation.size()!=moves.size():return
+	review_position=game.duplicate_position()
+	review_position.history.assign(game.history.duplicate(true))
+	review_moves.assign(moves);review_notation.assign(notation)
+	review_ply=review_moves.size();reviewing=true;revision+=1;last_tick_ms=-1
+	at_home=false;home.hide();_selection(-1);pending_promotion.clear()
+	for panel in hud_panels:panel.visible=panel!=bottom_panel and panel!=eval_panel and panel!=settings_panel and panel!=promo_panel
+	_seek_review(review_ply);_layout_portrait()
+
+func _seek_review(ply:int)->void:
+	if not reviewing:return
+	var target:=clampi(ply,0,review_moves.size())
+	while review_ply>target:
+		if not review_position.undo():return
+		review_ply-=1
+	while review_ply<target:
+		if not review_position.play_uci(review_moves[review_ply]):return
+		review_ply+=1
+	_rebuild_pieces()
+	if review_ply>0:
+		var move:=review_moves[review_ply-1]
+		for sq in [Chess.parse_square(move.substr(0,2)),Chess.parse_square(move.substr(2,2))]:_mark(sq,Color("#eac469"),true)
+	_refresh_review()
+
+func _refresh_review()->void:
+	turn_label.text="MATCH REVIEW · FINAL CLOCKS"
+	review_title.text=game_result
+	review_move.text="Starting position  •  0 / %d half-moves"%review_moves.size() if review_ply==0 else "%d. %s%s  •  %d / %d half-moves"%[(review_ply+1)/2,"" if review_ply%2==1 else "… ",review_notation[review_ply-1],review_ply,review_moves.size()]
+	review_first.disabled=review_ply==0;review_back.disabled=review_ply==0
+	review_next.disabled=review_ply==review_moves.size();review_last.disabled=review_next.disabled
+	_update_clocks()
+	clock_white.modulate=Color.WHITE;clock_black.modulate=Color.WHITE
+
 func _request_same_mode()->void:_request_new_match(vs_ai)
 func _request_new_match(mode:bool)->void:
+	if reviewing:return
 	requested_ai=mode;requested_limit=time_limit;requested_increment=increment
 	if match_started:
 		new_match_dialog.popup_centered(Vector2i(600,260))
 	else:_start_requested_match()
 func _start_requested_match()->void:
+	if reviewing:return
 	vs_ai=requested_ai;time_limit=requested_limit;increment=requested_increment
 	preset_selector.select(0 if time_limit==600 else 1 if time_limit==180 else 2 if time_limit==1800 else 3)
 	_new_match()
 func _toggle_settings()->void:
+	if reviewing:return
 	settings_panel.visible=not settings_panel.visible
 func _show_credits()->void:
 	credits_dialog.popup_centered(Vector2i(640,360))
@@ -568,7 +644,7 @@ func _rebuild_pieces(played:Dictionary={})->void:
 			var rook:Node3D=board_nodes.get(rook_from)
 			if rook:board_nodes.erase(rook_from);board_nodes[rook_to]=rook;_animate_piece(rook,rook_to)
 	for sq in range(64):
-		var p:int=game.board[sq]
+		var p:int=(review_position if reviewing else game).board[sq]
 		var n:Node3D=board_nodes.get(sq)
 		if p==0:
 			if n:n.free();board_nodes.erase(sq)
@@ -625,7 +701,7 @@ func _hit_square(pos:Vector2)->int:
 			best_distance=dist;best=sq
 	return best
 func _input(event:InputEvent)->void:
-	if at_home or is_instance_valid(loading_layer) or not is_instance_valid(camera) or not is_instance_valid(settings_panel):return
+	if reviewing or at_home or is_instance_valid(loading_layer) or not is_instance_valid(camera) or not is_instance_valid(settings_panel):return
 	if game_result!="" or thinking or settings_panel.visible or new_match_dialog.visible or credits_dialog.visible or analysis_dialog.visible or help_dialog.visible or not pending_promotion.is_empty() or (vs_ai and game.side==-1):return
 	var pos:Vector2
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed:pos=event.position
@@ -639,7 +715,7 @@ func _input(event:InputEvent)->void:
 	_click_square(sq)
 	get_viewport().set_input_as_handled()
 func _click_square(sq:int)->void:
-	if sq<0 or sq>63:return
+	if reviewing or sq<0 or sq>63:return
 	if selected>=0:
 		var choices:Array[Dictionary]=[]
 		for m in selected_moves:
@@ -661,7 +737,7 @@ func _play_user_move(m:Dictionary)->void:
 	else:_commit(m)
 func _commit(m:Dictionary,clear_redo:bool=true,auto_ai:bool=true)->bool:
 	_settle_clock()
-	if game_result!="" or at_home:return false
+	if reviewing or game_result!="" or at_home:return false
 	var old_side:int=game.side;var text_:String=game.uci(m);var san_text:String=game.san(m)
 	var old_clocks:Array=times.duplicate()
 	if not game.play(m["from"],m["to"],m["promotion"]):return false
@@ -681,6 +757,7 @@ func _post_move()->void:
 	_set_match_outcome(game.terminal_outcome())
 	_refresh()
 func _refresh()->void:
+	if reviewing:_refresh_review();return
 	if at_home:_refresh_home()
 	turn_label.text=("Ivory" if game.side==1 else "Bronze")+" to move" if game_result=="" else "Match ended"
 	status_label.text=game_result if game_result!="" else "Local AI thinking…" if thinking else status_hint if status_hint!="" else game.status()
@@ -723,7 +800,7 @@ func _fmt_clock(value:float)->String:
 	var sec:=maxi(0,ceili(value))
 	return "%02d:%02d"%[sec/60,sec%60]
 func _settle_clock(now_ms:int=Time.get_ticks_msec())->void:
-	if at_home or suspended or not match_started or puzzle_mode or time_limit==0 or game_result!="":
+	if reviewing or at_home or suspended or not match_started or puzzle_mode or time_limit==0 or game_result!="":
 		last_tick_ms=-1;return
 	if last_tick_ms<0:
 		last_tick_ms=now_ms;return
@@ -740,7 +817,7 @@ func _process(delta:float)->void:
 	_settle_clock()
 	if thinking and worker!=null and not worker.is_alive():
 		var result=worker.wait_to_finish();worker=null;thinking=false
-		if not at_home and not suspended and search_revision==revision and game_result=="" and result is Dictionary and result.has("move"):
+		if not reviewing and not at_home and not suspended and search_revision==revision and game_result=="" and result is Dictionary and result.has("move"):
 			active_engine=str(result.get("engine","Local alpha-beta"));engine_error=str(result.get("engine_error",""))
 			if search_kind=="ai":_commit(result["move"])
 			elif search_kind=="analysis":
@@ -757,14 +834,14 @@ func _process(delta:float)->void:
 				status_hint="Hint · "+game.uci(result["move"])
 		_refresh()
 		if search_revision!=revision:_maybe_ai()
-	if at_home or suspended or not match_started or puzzle_mode or game_result!="":return
+	if reviewing or at_home or suspended or not match_started or puzzle_mode or game_result!="":return
 	dirty_time+=delta
 	if dirty_time>5:dirty_time=0;_save_game()
 func _maybe_ai()->void:
-	if not at_home and match_started and not puzzle_mode and vs_ai and game.side==-1 and game_result=="" and not suspended and not thinking and not OS.get_cmdline_user_args().has("--smoke"):
+	if not reviewing and not at_home and match_started and not puzzle_mode and vs_ai and game.side==-1 and game_result=="" and not suspended and not thinking and not OS.get_cmdline_user_args().has("--smoke"):
 		_search("ai")
 func _search(kind:String)->void:
-	if at_home or suspended or thinking:return
+	if reviewing or at_home or suspended or thinking:return
 	var copy=game.duplicate_position()
 	worker=Thread.new();search_revision=revision;search_kind=kind;thinking=true
 	var error:=worker.start(Stockfish.choose.bind(copy,ai_depth,stockfish_path))
@@ -775,6 +852,16 @@ func _analysis()->void:
 func _unhandled_key_input(event:InputEvent)->void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:return
 	if at_home and event.keycode!=KEY_ESCAPE:return
+	if reviewing:
+		match event.keycode:
+			KEY_ESCAPE:_go_home()
+			KEY_LEFT:_seek_review(review_ply-1)
+			KEY_RIGHT:_seek_review(review_ply+1)
+			KEY_HOME:_seek_review(0)
+			KEY_END:_seek_review(review_moves.size())
+			KEY_C:_cycle_camera()
+			_:return
+		get_viewport().set_input_as_handled();return
 	match event.keycode:
 		KEY_ESCAPE:
 			if settings_panel.visible:settings_panel.hide()
@@ -795,7 +882,7 @@ func _hint()->void:
 		var st:String=puzzle.expected();_selection(-1);_mark(Chess.parse_square(st.substr(0,2)),Color("#eac469"),true);_mark(Chess.parse_square(st.substr(2,2)),Color("#eac469"),true);puzzle_message="Hint · highlighted solution squares";_refresh();return
 	if not thinking and game_result=="":_search("hint")
 func _undo()->void:
-	if at_home or thinking or moves.is_empty():return
+	if reviewing or at_home or thinking or moves.is_empty():return
 	_settle_clock()
 	var count:=2 if vs_ai and moves.size()>=2 and game.side==1 else 1
 	for i in range(count):
@@ -805,7 +892,7 @@ func _undo()->void:
 		game.undo()
 	revision+=1;_set_match_outcome({});status_hint="";selected=-1;pending_promotion.clear();promo_panel.hide();_rebuild_pieces();last_tick_ms=Time.get_ticks_msec();_refresh();_save_game()
 func _redo()->void:
-	if at_home or thinking or redo_moves.is_empty():return
+	if reviewing or at_home or thinking or redo_moves.is_empty():return
 	_settle_clock()
 	var count:=2 if vs_ai and redo_moves.size()>=2 else 1
 	for i in range(count):
@@ -824,9 +911,10 @@ func _redo()->void:
 func _cycle_camera()->void:
 	camera_index=(camera_index+1)%3;_set_camera()
 func _toggle_mode()->void:
-	if thinking:return
+	if reviewing or thinking:return
 	vs_ai=not vs_ai;_refresh();_save_game();_maybe_ai()
 func _preset(index:int)->void:
+	if reviewing:return
 	requested_ai=vs_ai;requested_limit=[600,180,1800,0][index];requested_increment=2 if index==1 else 0
 	if match_started:
 		preset_selector.select(0 if time_limit==600 else 1 if time_limit==180 else 2 if time_limit==1800 else 3)
@@ -836,6 +924,7 @@ func _preset(index:int)->void:
 		time_limit=requested_limit;increment=requested_increment
 		if not at_home:_start_requested_match()
 func _new_match()->void:
+	if reviewing:return
 	if puzzle_mode:_leave_puzzle();return
 	match_started=true
 	game=Chess.new();moves.clear();notation.clear();clock_history.clear();redo_moves.clear();redo_clock.clear();status_hint="";times=[float(time_limit),float(time_limit)];_set_match_outcome({});selected=-1;selected_moves=[];pending_promotion.clear();promo_panel.hide()
@@ -844,7 +933,7 @@ func _claim_draw()->void:
 	_settle_clock()
 	if not at_home and not puzzle_mode and not thinking and game_result=="" and game.claimable():_set_match_outcome({"reason":"claimed_draw","winner":0});revision+=1;_refresh();_save_game()
 func _save_game()->void:
-	if not match_started or puzzle_mode or OS.get_cmdline_user_args().has("--fresh") or OS.get_cmdline_user_args().has("--smoke"):return
+	if reviewing or not match_started or puzzle_mode or OS.get_cmdline_user_args().has("--fresh") or OS.get_cmdline_user_args().has("--smoke"):return
 	var temp:=SAVE+".tmp"
 	var f:=FileAccess.open(temp,FileAccess.WRITE)
 	if f:
@@ -908,7 +997,7 @@ func _load_puzzles()->void:
 		var data=JSON.parse_string(log.get_as_text())
 		if data is Dictionary:solved_ids=data
 func _toggle_puzzles()->void:
-	if (thinking and not at_home) or puzzle_pack.is_empty():return
+	if reviewing or (thinking and not at_home) or puzzle_pack.is_empty():return
 	if puzzle_mode:_leave_puzzle();return
 	_settle_clock();_save_game()
 	puzzle_from_home=at_home

@@ -6,13 +6,13 @@
   },
   {
     "path": "QUALITY.md",
-    "bytes": 2277,
-    "sha256": "6e1db677db3f75a5c56bfbea598bfb965740a9ef72855868acd011cc0d7025a4"
+    "bytes": 2419,
+    "sha256": "7f50d71aded390b83d26dfab083bba903190f06a5a9febf1b41609fcc01f2574"
   },
   {
     "path": "README.md",
-    "bytes": 7167,
-    "sha256": "71d3f0ecc632b267fac922f5827d375d2fc938113f8d67f1d8dd041f8cec33c7"
+    "bytes": 7719,
+    "sha256": "80cbe63058387f663522d6ca247b3b33f012830475cef59d82ff57f231456651"
   },
   {
     "path": "addons/royal_engine/plugin.cfg",
@@ -461,8 +461,8 @@
   },
   {
     "path": "scripts/main.gd",
-    "bytes": 54834,
-    "sha256": "cd6d2d92d36502c72a6892eecd11b080626a7ac116ff18d1be728bf4350ad2eb"
+    "bytes": 59467,
+    "sha256": "8eba3dbb969f02bc42aab12149edcf3de7eb3730317172ee8d7fb072c0ac0f69"
   },
   {
     "path": "scripts/main.gd.uid",
@@ -601,8 +601,8 @@
   },
   {
     "path": "tests/test_outcomes.gd",
-    "bytes": 6382,
-    "sha256": "169e6f86574a9c97d100a7350e5104e3c68a8ed17d6746213f3a616e66eed54d"
+    "bytes": 6686,
+    "sha256": "b8ade3691691b69e7a63c0490d76b7f6c64978873121e4813d47cde2b4803ed8"
   },
   {
     "path": "tests/test_outcomes.gd.uid",
@@ -628,6 +628,16 @@
     "path": "tests/test_puzzles.gd.uid",
     "bytes": 20,
     "sha256": "38fa2a1d4fb6d8828a27abadc7dfb81c67a6be7113ab494aa942093b8263a873"
+  },
+  {
+    "path": "tests/test_review.gd",
+    "bytes": 5236,
+    "sha256": "48ab59dd9bc62158805461d5659061bcfa8863be646b29e8a4a22d1ca6a28b52"
+  },
+  {
+    "path": "tests/test_review.gd.uid",
+    "bytes": 20,
+    "sha256": "8cdf0edaeab760c3fb556588f95bb95e97121671655b66c1c770e8752ad087d1"
   },
   {
     "path": "tests/test_stockfish.gd",

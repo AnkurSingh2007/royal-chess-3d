@@ -3,6 +3,7 @@ Royal Chess 3D is a local-only Android chess project inspired by the supplied In
 
 ## Main branch development (next preview)
 - Versioned match outcomes now retain checkmate winners, time wins, time draws and claimed draws across reload, using stable Ivory/Bronze side IDs and validated board/clock state. Ambiguous historical clocks never invent a winner. The pinned v0.4.0 release branch remains unchanged.
+- Home's View last match now opens read-only replay on the final position, with First/Back/Next/Last, last-move markers, camera switching and final clocks. Replay does not run the AI, let users move pieces, or rewrite the match. Live casual takebacks remain separate. Full match archive is still planned.
 
 ## What's new in 0.4.0
 - A new portrait home screen with Play AI, Two players, Puzzles, Settings and an honest Continue/View last match action. Starting a new match explicitly confirms replacement of an existing match.
@@ -25,7 +26,7 @@ Royal Chess 3D is a local-only Android chess project inspired by the supplied In
 ## Play
 - On Android (ARM64, recommended API 26+), install the public signed debug preview APK; no network, account, or server is needed.
 - Tap a piece and highlighted legal square. Undo/redo, Hint, Analysis, Court/Tactical/South camera button, Draw, Settings. In Settings choose two-player or local AI, time control, and offline puzzles.
-- Desktop: H hint, A analysis, U undo, R redo, C camera, P puzzle mode, Escape close panels.
+- Desktop: H hint, A analysis, U undo, R redo, C camera, P puzzle mode, Escape close panels. Completed-match Review: Left/Right step, Home/End first/last, C camera, Escape return to Home.
 - The APK bundles a separately compiled Stockfish 19 ARM64 engine, but actual Android launch and execution require physical-device verification. On unsuccessful handshake the app explicitly labels the local alpha-beta AI fallback. No claim of measured Elo or native Android runtime success.
 
 ## Tech and scope
@@ -50,6 +51,7 @@ godot --headless --path . --script res://tests/test_symbols.gd -- --fresh
 # Use isolated user data for the save migration test.
 XDG_DATA_HOME="$(mktemp -d /tmp/royal-home-test-data.XXXXXX)" godot --headless --path . --script res://tests/test_home.gd -- --isolated-home-test
 XDG_DATA_HOME="$(mktemp -d /tmp/royal-outcome-test-data.XXXXXX)" godot --headless --path . --script res://tests/test_outcomes.gd -- --isolated-outcome-test
+XDG_DATA_HOME="$(mktemp -d /tmp/royal-review-test-data.XXXXXX)" godot --headless --path . --script res://tests/test_review.gd -- --isolated-review-test
 godot --headless --path . -- --smoke
 godot --headless --path . --script res://tests/test_stockfish.gd -- /absolute/path/to/verified/stockfish19
 ```

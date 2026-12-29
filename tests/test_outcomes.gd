@@ -39,7 +39,7 @@ func run()->void:
 	main.free();main=await scene()
 	assert_outcome(main,"timeout",-1,"Bronze wins on time")
 	var f:=FileAccess.open(SAVE,FileAccess.READ);var obj=JSON.parse_string(f.get_as_text());f.close()
-	assert(obj.version==3 and obj.outcome.reason=="timeout" and obj.outcome.winner==-1)
+	assert(obj.version==2 and obj.result=="Match ended on time") # Review does not rewrite even a legacy save.
 	main.free()
 	# Replay establishes the side to move; stale or forged result text is ignored.
 	fixture(["e2e4"],[600,0],3,"Bronze wins on time",{"reason":"timeout","winner":-1})
@@ -54,7 +54,7 @@ func run()->void:
 	# Checkmate is derived from replay, and wins use Royal Chess side labels.
 	fixture(["f2f3","e7e5","g2g4","d8h4"],[30,600])
 	main=await scene();assert_outcome(main,"checkmate",-1,"Bronze wins by checkmate")
-	main._continue_match();main._undo();assert(main.match_outcome.is_empty() and main.game_result=="")
+	main._continue_match();assert(main.reviewing);main._undo();assert(main.match_outcome=={"reason":"checkmate","winner":-1})
 	main.free()
 	fixture(["e2e4","e7e5","f1c4","b8c6","d1h5","g8f6","h5f7"],[600,500])
 	main=await scene();assert_outcome(main,"checkmate",1,"Ivory wins by checkmate")
@@ -71,7 +71,9 @@ func run()->void:
 	fixture(bare,[0,600],2,"Draw · time (insufficient material)")
 	main=await scene();assert_outcome(main,"time_draw",0,"Draw · time (insufficient material)")
 	assert(main.game.side==1 and not main.game.could_mate(-1) and main.game.could_mate(1))
-	main._continue_match();main._go_home();main.free()
+	main._continue_match();main._seek_review(9);assert(main.review_position.board[Chess.parse_square("b8")]==Chess.Q)
+	main._seek_review(8);assert(main.review_position.board[Chess.parse_square("c7")]==Chess.P)
+	main._seek_review(38);assert(main.review_position.fen()==main.game.fen());main._go_home();main.free()
 	main=await scene();assert_outcome(main,"time_draw",0,"Draw · time (insufficient material)");main.free()
 	# Live clock expiry and undo/redo with authentic pre-move clock history.
 	fixture([],[600,600],3)
