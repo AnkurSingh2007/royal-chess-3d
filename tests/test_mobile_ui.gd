@@ -26,7 +26,10 @@ func run()->void:
 		assert(main.selected==-1 and main.game.fen()==before)
 		var key:=InputEventKey.new();key.pressed=true;key.keycode=KEY_U;main._unhandled_key_input(key)
 		assert(main.game.fen()==before)
-		main._settings_tab(1);await process_frame
+		main._settings_tab(1);await process_frame;await process_frame;await process_frame
+		assert(screen.encloses(main.settings_panel.get_global_rect()))
+		assert(screen.encloses(main.settings_done.get_global_rect()))
+		assert(main.settings_panel.get_global_rect().encloses(main.settings_done.get_global_rect()))
 		assert(main.quality_selector.is_visible_in_tree() and not main.difficulty_selector.is_visible_in_tree())
 		main._settings_tab(2);await process_frame
 		main._show_help();await process_frame

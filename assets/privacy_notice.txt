@@ -10,7 +10,7 @@ Copying a match
 When you choose Copy PGN, the game places the selected chess record in the system clipboard. Any subsequent paste, export or sharing is your choice and may be handled by another app.
 
 Device controls
-The preview does not request Internet, camera, microphone, contacts, location or external-storage access. Your Android operating system, store and other apps may have their own data and backup settings. Royal Chess 3D does not operate a remote backup service.
+The preview uses Android vibration permission only for optional local haptic feedback, which you can disable in Display settings. It does not request Internet, camera, microphone, contacts, location or external-storage access. Your Android operating system, store and other apps may have their own data and backup settings. Royal Chess 3D does not operate a remote backup service.
 
 Deleting local data
 You can remove local data from Android Settings > Apps > Royal Chess 3D Tactical > Storage > Clear storage. This removes saved matches, puzzle progress and preferences from that installation. Export any match you wish to keep as PGN first. Uninstalling can also remove local data. The system clipboard and any copies you shared elsewhere are controlled separately.

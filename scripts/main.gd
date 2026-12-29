@@ -13,11 +13,13 @@ const Outcome=preload("res://scripts/match_outcome.gd")
 const Record=preload("res://scripts/match_record.gd")
 const Archive=preload("res://scripts/match_archive.gd")
 const Modal=preload("res://scripts/royal_modal.gd")
+const MoveEffects=preload("res://scripts/royal_move_fx.gd")
 var game=Chess.new()
 var board_nodes:Dictionary={}
 var tile_nodes:Dictionary={}
 var piece_layer:Node3D
 var marker_layer:Node3D
+var move_effects:RoyalMoveEffects
 var camera:Camera3D
 var ui:Control
 var hud_panels:Array[Control]=[]
@@ -66,11 +68,14 @@ var hint_button:Button
 var claim_button:Button
 var preset_selector:OptionButton
 var promo_panel:PanelContainer
+var promo_label:Label
 var promo_buttons:Dictionary={}
 var debug_label:Label
 var settings_panel:PanelContainer
 var settings_overlay:ColorRect
 var settings_scroll:ScrollContainer
+var settings_done:Button
+var settings_layout_pending:=false
 var settings_title:Label
 var settings_subtitle:Label
 var settings_sections:Array[VBoxContainer]=[]
@@ -151,6 +156,10 @@ var quality_selector:OptionButton
 var graphics_quality:=1
 var reduced_motion:=false
 var motion_toggle:CheckButton
+var effects_enabled:=true
+var haptics_enabled:=true
+var effects_toggle:CheckButton
+var haptics_toggle:CheckButton
 var loading_layer:CanvasLayer
 var loading_status:Label
 var camera_initialized:=false
@@ -350,6 +359,7 @@ func _build_world()->void:
 	_batch_static_court(rear_court)
 	piece_layer=Node3D.new();add_child(piece_layer)
 	marker_layer=Node3D.new();add_child(marker_layer)
+	move_effects=MoveEffects.new();add_child(move_effects)
 	camera=Camera3D.new();camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.keep_aspect=Camera3D.KEEP_WIDTH;camera.size=10.6
 	add_child(camera);_set_camera()
 	for p in range(-6,7):
@@ -505,9 +515,13 @@ func _load_preferences()->void:
 	if value is int:graphics_quality=clampi(value,0,2)
 	var motion:Variant=cfg.get_value("graphics","reduced_motion",false)
 	if motion is bool:reduced_motion=motion
+	var effects:Variant=cfg.get_value("graphics","move_effects",true)
+	if effects is bool:effects_enabled=effects
+	var haptics:Variant=cfg.get_value("controls","haptics",true)
+	if haptics is bool:haptics_enabled=haptics
 func _save_preferences()->void:
 	if OS.get_cmdline_user_args().has("--fresh") or OS.get_cmdline_user_args().has("--smoke"):return
-	var cfg:=ConfigFile.new();cfg.set_value("graphics","quality",graphics_quality);cfg.set_value("graphics","reduced_motion",reduced_motion)
+	var cfg:=ConfigFile.new();cfg.set_value("graphics","quality",graphics_quality);cfg.set_value("graphics","reduced_motion",reduced_motion);cfg.set_value("graphics","move_effects",effects_enabled);cfg.set_value("controls","haptics",haptics_enabled)
 	# Replace only after a complete write.
 	if cfg.save(PREFS+".tmp")==OK:DirAccess.rename_absolute(ProjectSettings.globalize_path(PREFS+".tmp"),ProjectSettings.globalize_path(PREFS))
 func _quality_chosen(i:int)->void:
@@ -517,6 +531,18 @@ func _motion_chosen(enabled:bool)->void:
 	if enabled:
 		_stop_motion();_set_camera()
 	_save_preferences()
+func _effects_chosen(enabled:bool)->void:
+	effects_enabled=enabled
+	if not enabled and is_instance_valid(move_effects):move_effects.clear()
+	_save_preferences()
+func _haptics_chosen(enabled:bool)->void:
+	haptics_enabled=enabled
+	_save_preferences()
+func _can_animate()->bool:
+	return not reduced_motion and DisplayServer.get_name()!="headless" and not (OS.get_cmdline_user_args().has("--smoke"))
+func _feedback(capture:bool,check:bool,finished:bool)->void:
+	if haptics_enabled and OS.get_name()=="Android" and not suspended and not at_home and not reviewing and not OS.get_cmdline_user_args().has("--smoke"):
+		Input.vibrate_handheld(MoveEffects.feedback_duration(capture,check,finished))
 func _apply_quality(i:int)->void:
 	graphics_quality=i
 	get_viewport().msaa_3d=Viewport.MSAA_DISABLED if i==0 else Viewport.MSAA_2X
@@ -694,13 +720,16 @@ func _build_ui()->void:
 	quality_selector.select(graphics_quality);settings.add_child(quality_selector);quality_selector.item_selected.connect(_quality_chosen)
 	_apply_quality(graphics_quality)
 	motion_toggle=CheckButton.new();motion_toggle.text="Reduce motion";motion_toggle.button_pressed=reduced_motion;motion_toggle.custom_minimum_size.y=78;motion_toggle.add_theme_font_size_override("font_size",30);settings.add_child(motion_toggle);motion_toggle.toggled.connect(_motion_chosen)
+	effects_toggle=CheckButton.new();effects_toggle.text="Move & capture effects";effects_toggle.button_pressed=effects_enabled;effects_toggle.custom_minimum_size.y=78;effects_toggle.add_theme_font_size_override("font_size",30);settings.add_child(effects_toggle);effects_toggle.toggled.connect(_effects_chosen)
+	haptics_toggle=CheckButton.new();haptics_toggle.text="Vibration feedback";haptics_toggle.button_pressed=haptics_enabled;haptics_toggle.custom_minimum_size.y=78;haptics_toggle.add_theme_font_size_override("font_size",30);settings.add_child(haptics_toggle);haptics_toggle.toggled.connect(_haptics_chosen)
+	_label(settings,"Reduced motion disables movement and effects. Vibration is optional.",24,Color("#bad0bd")).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	settings=settings_sections[2]
 	_label(settings,"ABOUT & HELP",30,Color("#d6b77b"))
 	_button(settings,"Controls / help",_show_help)
 	_button(settings,"Privacy & local data",_show_privacy)
 	_button(settings,"Engine licenses",_show_credits)
 	debug_label=_label(settings,"Local alpha-beta · offline",22,Color("#c3d3bf"));debug_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	var settings_close:=_button(settings_root,"Done",func():_set_settings_visible(false))
+	var settings_close:=_button(settings_root,"Done",func():_set_settings_visible(false));settings_done=settings_close
 	settings_close.add_theme_stylebox_override("normal",_panel_style(Color("#e0b76b"),Color("#f4d89c"),26));settings_close.add_theme_color_override("font_color",Color("#19271f"))
 	for section in settings_sections:
 		for child in section.get_children():
@@ -714,7 +743,7 @@ func _build_ui()->void:
 	help_dialog=Modal.new(false);help_dialog.title="How to play"
 	help_dialog.dialog_text="Make a move\nTap a figurine, then tap a highlighted legal square.\n\nFind a good move\nHint highlights a recommended move. Analysis explains the local engine recommendation and evaluation.\n\nChange the view\nCourt, Tactical and South let you choose the best board angle. Gold symbols identify Ivory and blue symbols identify Bronze.\n\nPuzzles\nHint highlights the validated puzzle solution.\n\nAll gameplay stays offline."
 	ui.add_child(help_dialog);help_dialog.closed.connect(_restore_settings)
-	promo_panel=_ui_panel(Rect2(36,500,648,175));var pv:=VBoxContainer.new();promo_panel.add_child(pv);_label(pv,"Promote pawn",23)
+	promo_panel=_ui_panel(Rect2(36,500,648,175));var pv:=VBoxContainer.new();promo_panel.add_child(pv);promo_label=_label(pv,"Promote pawn",29)
 	var pb:=HBoxContainer.new();pv.add_child(pb)
 	for p in [Chess.Q,Chess.R,Chess.B,Chess.N]:
 		var bn:=_button(pb,["","","Knight","Bishop","Rook","Queen"][p],_promote.bind(p));bn.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -848,7 +877,7 @@ func _layout_portrait()->void:
 		var w:=minf(684.0,ui.size.x-48-insets.x-insets.z)
 		var h:=minf(1240.0,ui.size.y-56-insets.y-insets.w)
 		settings_panel.size=Vector2(w,h)
-		settings_panel.position=Vector2((ui.size.x-insets.x-insets.z-w)*0.5+insets.x,(ui.size.y-insets.y-insets.w-h)*0.5+insets.y)
+		settings_panel.position=Vector2((ui.size.x-insets.x-insets.z-settings_panel.size.x)*0.5+insets.x,(ui.size.y-insets.y-insets.w-settings_panel.size.y)*0.5+insets.y)
 	if is_instance_valid(privacy_body):
 		var w:=minf(672.0,ui.size.x-48-insets.x-insets.z)
 		var h:=minf(1060.0,ui.size.y-48-insets.y-insets.w)
@@ -864,7 +893,7 @@ func _refresh_home()->void:
 	if game_result!="":details="%s  •  %s"%[mode,game_result]
 	home.refresh(match_started,game_result!="",details,solved_ids.size(),puzzle_pack.size(),_persistence_warning())
 func _show_home()->void:
-	_clear_hint();at_home=true;last_tick_ms=-1
+	_stop_motion();_clear_hint();at_home=true;last_tick_ms=-1
 	for panel in hud_panels:panel.hide()
 	_set_settings_visible(false);history_screen.hide();home.show();_refresh();_layout_portrait()
 func _open_match()->void:
@@ -1066,6 +1095,15 @@ func _settings_tab(index:int)->void:
 		tab.add_theme_stylebox_override("normal",_panel_style(Color("#e0b76b") if i==index else Color("#254338"),Color("#f2d693") if i==index else Color("#668577"),24))
 		tab.add_theme_color_override("font_color",Color("#19271f") if i==index else Color("#f4ead4"))
 	if is_instance_valid(settings_scroll):settings_scroll.scroll_vertical=0
+	if is_instance_valid(settings_panel) and settings_panel.visible and not settings_layout_pending:
+		settings_layout_pending=true
+		call_deferred("_settle_settings_layout")
+func _settle_settings_layout()->void:
+	# A tab's wrapping labels can transiently expand the container before
+	# their real widths settle. Refit and center after the layout pass.
+	await get_tree().process_frame
+	settings_layout_pending=false
+	if is_instance_valid(settings_panel) and settings_panel.visible:_layout_portrait()
 func _set_settings_visible(value:bool)->void:
 	settings_panel.visible=value;settings_overlay.visible=value
 	if value:
@@ -1121,14 +1159,15 @@ func _update_piece_symbol(node:Node3D,p:int)->void:
 func _sync_piece_symbols()->void:
 	for node in board_nodes.values():
 		if is_instance_valid(node):node.get_node("PieceSymbol").visible=camera_index==1
-func _stop_motion()->void:
+func _stop_motion(clear_effects:bool=true)->void:
+	if clear_effects and is_instance_valid(move_effects):move_effects.clear()
 	for tw in movement_tweens.values():
 		if tw and tw.is_valid():tw.kill()
 	movement_tweens.clear()
 	for sq in board_nodes:
 		var node:Node3D=board_nodes[sq]
 		if is_instance_valid(node):node.position=_square_world(sq)
-func _rebuild_pieces(played:Dictionary={})->void:
+func _rebuild_pieces(played:Dictionary={},cinematic:bool=true)->void:
 	_stop_motion()
 	if played.is_empty():
 		for ch in piece_layer.get_children():ch.free()
@@ -1137,17 +1176,26 @@ func _rebuild_pieces(played:Dictionary={})->void:
 		var fr:int=played["from"];var dest:int=played["to"]
 		var mover:Node3D=board_nodes.get(fr)
 		var old_piece:int=int(mover.get_meta("piece")) if mover else 0
-		var captured:Node3D=board_nodes.get(dest)
-		if captured:captured.free();board_nodes.erase(dest)
+		# En passant takes the pawn on its own square, not the landing square.
+		var capture_sq:int=dest-8*Chess.sign_piece(old_piece) if played.get("ep",false) else dest
+		var captured:Node3D=board_nodes.get(capture_sq)
+		var is_capture:=is_instance_valid(captured)
+		var use_fx:=cinematic and _can_animate() and effects_enabled
+		if captured:
+			board_nodes.erase(capture_sq)
+			if not use_fx:captured.free();captured=null
+		var duration:=0.0
 		if mover:
 			board_nodes.erase(fr);board_nodes[dest]=mover
-			_animate_piece(mover,dest)
-		# Castling also moves the rook; en passant is cleared by board reconciliation.
+			duration=_animate_piece(mover,dest,cinematic)
+		# Castling also moves the rook; en passant is already reconciled.
 		if absi(old_piece)==Chess.K and absi(dest-fr)==2:
 			var rook_from:int=fr+3 if dest>fr else fr-4
 			var rook_to:int=fr+1 if dest>fr else fr-1
 			var rook:Node3D=board_nodes.get(rook_from)
-			if rook:board_nodes.erase(rook_from);board_nodes[rook_to]=rook;_animate_piece(rook,rook_to)
+			if rook:board_nodes.erase(rook_from);board_nodes[rook_to]=rook;_animate_piece(rook,rook_to,cinematic)
+		if use_fx:
+			move_effects.play(_square_world(dest),is_capture,graphics_quality,captured,maxf(0.0,duration-0.06))
 	for sq in range(64):
 		var p:int=(review_position if reviewing else game).board[sq]
 		var n:Node3D=board_nodes.get(sq)
@@ -1160,12 +1208,25 @@ func _rebuild_pieces(played:Dictionary={})->void:
 			var figure:=n.get_node("Figure") as MeshInstance3D
 			figure.mesh=piece_meshes[p];n.set_meta("piece",p);_update_piece_symbol(n,p)
 	_clear_hint();_clear_markers();_mark_position_context()
-func _animate_piece(node:Node3D,sq:int)->void:
-	if reduced_motion or DisplayServer.get_name()=="headless":
-		node.position=_square_world(sq);return
-	var tween:=create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+func _animate_piece(node:Node3D,sq:int,cinematic:bool=true)->float:
+	var finish:=_square_world(sq)
+	if not cinematic or not _can_animate():
+		node.position=finish;return 0.0
+	var start:=node.position
+	var distance:=start.distance_to(finish)
+	var knight:=absi(int(node.get_meta("piece")))==Chess.N
+	var lift:=0.50 if knight else minf(0.26,0.10+distance*0.03)
+	var duration:=MoveEffects.move_duration(distance,knight)
+	var tween:=create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	movement_tweens[sq]=tween
-	tween.tween_property(node,"position",_square_world(sq),0.24)
+	tween.tween_method(func(t:float):
+		if is_instance_valid(node):node.position=MoveEffects.motion_point(start,finish,t,lift)
+	,0.0,1.0,duration)
+	tween.finished.connect(func():
+		if is_instance_valid(node):node.position=finish
+		if movement_tweens.get(sq)==tween:movement_tweens.erase(sq)
+	)
+	return duration
 func _clear_markers()->void:
 	for ch in marker_layer.get_children():ch.free()
 func _mark_position_context()->void:
@@ -1195,7 +1256,10 @@ func _clear_hint()->void:
 func _hint_description()->String:
 	if hint_squares.size()!=2:return ""
 	var fr:int=hint_squares[0];var to:int=hint_squares[1]
-	if selected==fr:return "Hint · Tap "+Chess.name_of(to)+" (2)"
+	if selected==fr:
+		var instruction:="Hint · Tap "+Chess.name_of(to)+" (2)"
+		if int(hint_move.get("promotion",0))>0:instruction+=", choose "+SYMBOL_NAMES[int(hint_move["promotion"])].capitalize()
+		return instruction
 	var piece:String=SYMBOL_NAMES[absi(game.board[fr])].capitalize()
 	var text:="Hint · "+piece+" "+Chess.name_of(fr)+" to "+Chess.name_of(to)
 	if int(hint_move.get("promotion",0))>0:text+=" · "+SYMBOL_NAMES[int(hint_move["promotion"])].capitalize()
@@ -1289,6 +1353,9 @@ func _input(event:InputEvent)->void:
 	else:return
 	for panel in hud_panels:
 		if panel.is_visible_in_tree() and panel.get_global_rect().has_point(pos):return
+	# A fast second tap settles the prior visual before hit testing. Legal
+	# chess state is always current; moving graphics cannot steal a square.
+	if not movement_tweens.is_empty():_stop_motion(false)
 	var sq:=_hit_square(pos)
 	if sq<0:return
 	if OS.is_debug_build():print("ROYAL board tap ",Chess.name_of(sq))
@@ -1302,6 +1369,9 @@ func _click_square(sq:int)->void:
 			if m["to"]==sq:choices.append(m)
 		if choices.size()>1:
 			pending_promotion={"from":selected,"to":sq}
+			promo_label.text="Promote pawn"
+			if hint_squares==[selected,sq] and int(hint_move.get("promotion",0))>0:
+				promo_label.text="Promote pawn · Hint: "+SYMBOL_NAMES[int(hint_move["promotion"])].capitalize()
 			for p in promo_buttons:promo_buttons[p].icon=piece_symbol_textures[game.side*p]
 			promo_panel.show();return
 		if choices.size()==1:
@@ -1321,6 +1391,8 @@ func _commit(m:Dictionary,clear_redo:bool=true,auto_ai:bool=true,persist:bool=tr
 	_settle_clock()
 	if reviewing or game_result!="" or at_home:return false
 	var old_side:int=game.side;var text_:String=game.uci(m);var san_text:String=game.san(m)
+	var captured_type:int=Chess.P if m.get("ep",false) else absi(game.board[m["to"]])
+	var capture:=captured_type!=0
 	var old_clocks:Array=times.duplicate()
 	if not game.play(m["from"],m["to"],m["promotion"]):return false
 	if time_limit>0:times[0 if old_side==1 else 1]+=increment
@@ -1329,7 +1401,10 @@ func _commit(m:Dictionary,clear_redo:bool=true,auto_ai:bool=true,persist:bool=tr
 	if clear_redo:redo_moves.clear();redo_clock.clear()
 	selected=-1;selected_moves=[];pending_promotion.clear();promo_panel.hide()
 	last_tick_ms=Time.get_ticks_msec()
-	_rebuild_pieces(m);_post_move()
+	_rebuild_pieces(m,clear_redo)
+	if capture:status_hint="Captured "+SYMBOL_NAMES[captured_type].capitalize()
+	_post_move()
+	if clear_redo:_feedback(capture,game.in_check(game.side),not match_outcome.is_empty())
 	if persist:_save_game();_archive_finished()
 	if auto_ai:_maybe_ai()
 	return true
@@ -1719,6 +1794,7 @@ func _start_puzzle(i:int)->void:
 	puzzle_message="Puzzle %d / %d · %s"%[puzzle_cursor+1,puzzle_pack.size(),puzzle.row["theme"]]
 	revision+=1;_rebuild_pieces();_refresh()
 func _submit_puzzle(m:Dictionary)->void:
+	var capture:bool=game.board[m["to"]]!=0 or m.get("ep",false)
 	_clear_hint()
 	var result:Dictionary=puzzle.submit(m)
 	if result.get("state") in ["wrong","illegal"]:
@@ -1727,7 +1803,12 @@ func _submit_puzzle(m:Dictionary)->void:
 		puzzle_message="Puzzle data invalid";game_result=puzzle_message;_refresh();return
 	moves.append(str(result.get("player","")));notation.append(str(result.get("player","")))
 	if result.has("reply"):moves.append(result["reply"]);notation.append(result["reply"])
-	selected=-1;selected_moves=[];_rebuild_pieces()
+	selected=-1;selected_moves=[]
+	if result.has("reply"):
+		_rebuild_pieces()
+		if _can_animate() and effects_enabled:move_effects.play(_square_world(m["to"]),capture,graphics_quality)
+	else:_rebuild_pieces(m)
+	_feedback(capture,game.in_check(game.side),puzzle.solved)
 	if puzzle.solved:
 		puzzle_message="Solved! Select Next for another.";game_result=puzzle_message
 		solved_ids[puzzle.row["id"]]=true
@@ -1750,7 +1831,7 @@ func _leave_puzzle()->void:
 	puzzle_from_home=false
 func _notification(what:int)->void:
 	if what==NOTIFICATION_APPLICATION_PAUSED:
-		_settle_clock();suspended=true;last_tick_ms=-1;revision+=1;_save_game()
+		_settle_clock();suspended=true;last_tick_ms=-1;revision+=1;_stop_motion();_save_game()
 	if what==NOTIFICATION_APPLICATION_RESUMED:
 		suspended=false;last_tick_ms=Time.get_ticks_msec();_maybe_ai()
 		if is_instance_valid(ui):_layout_portrait()
