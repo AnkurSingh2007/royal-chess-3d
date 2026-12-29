@@ -15,6 +15,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--web", required=True, type=Path, help="Godot Web QA export containing index.html")
 parser.add_argument("--chrome", required=True, type=Path, help="Chromium or headless-shell executable")
 parser.add_argument("--out", required=True, type=Path)
+parser.add_argument("--shots", nargs="*", default=None, help="Optional subset to save; all touch checks still run")
 args = parser.parse_args()
 web, chrome, out = args.web.resolve(), args.chrome.resolve(), args.out.resolve()
 out.mkdir(parents=True, exist_ok=True)
@@ -45,10 +46,14 @@ try:
         logs = []
         page.on("console", lambda msg: (logs.append(msg.text), print(msg.text, flush=True)))
         page.on("pageerror", lambda err: logs.append("PAGE ERROR " + str(err)))
-        page.goto(f"http://127.0.0.1:{server.server_port}/index.html", wait_until="load", timeout=60000)
+        origin=f"http://127.0.0.1:{server.server_port}"
+        page.context.grant_permissions(["clipboard-read","clipboard-write"], origin=origin)
+        page.goto(origin+"/index.html", wait_until="load", timeout=60000)
         page.wait_for_function("document.querySelector('canvas') && document.querySelector('canvas').width > 0", timeout=30000)
         page.wait_for_timeout(18000)
         def shot(name):
+            if args.shots is not None and name not in args.shots:
+                return
             page.screenshot(path=str(out / f"{name}.png"), timeout=120000)
         shot("home-390")
         # Actual touch path: start pass-and-play, switch to overhead, play
@@ -104,9 +109,16 @@ try:
         assert any("ROYAL PGN preview bytes" in x for x in logs), logs
         # Copy is separate from opening the PGN preview. The browser may
         # block clipboard writing, so the selectable text remains available.
-        page.touchscreen.tap(180, 535)
-        page.wait_for_timeout(1000)
+        page.touchscreen.tap(100, 580)
+        for _ in range(30):
+            if any("ROYAL PGN copy requested" in x or "ROYAL PGN selectable fallback" in x for x in logs):
+                break
+            page.wait_for_timeout(500)
         assert any("ROYAL PGN copy requested" in x or "ROYAL PGN selectable fallback" in x for x in logs), logs
+        if "ROYAL PGN copy requested" in logs:
+            copied=page.evaluate("navigator.clipboard.readText()")
+            assert "1. f3 e5 2. g4 Qh4# 0-1" in copied, copied
+            print("ROYAL browser clipboard readback passed", flush=True)
         assert not any("SCRIPT ERROR" in x or "PAGE ERROR" in x or "Shader compilation failed" in x for x in logs), logs
         assert page.evaluate("crossOriginIsolated")
         browser.close()

@@ -39,6 +39,10 @@ func run()->void:
 	first.pressed.emit()
 	assert(main.reviewing and main.review_record.id==latest.id and not main.history_screen.visible)
 	main._show_review_pgn();assert(main.pgn_dialog.visible and main.pgn_text.text==Record.pgn(latest))
+	await process_frame
+	assert(main.pgn_dialog.size==main.ui.size and main.pgn_body.position.x>=0 and main.pgn_body.position.y>=0)
+	assert(main.pgn_body.get_global_rect().end.x<=main.ui.size.x and main.pgn_body.get_global_rect().end.y<=main.ui.size.y)
+	assert(main.pgn_text.editable==false and main.pgn_text.get_theme_color("font_readonly_color")==Color("#f4e5c8"))
 	main._copy_pgn();assert(main.pgn_text.text==Record.pgn(latest));main.pgn_dialog.hide()
 	main._go_home();assert(main.match_id==active_id and FileAccess.get_file_as_bytes(SAVE)==saved and main.home.visible)
 	# A full archive must not advertise successful persistence or replace the sole result without confirmation.

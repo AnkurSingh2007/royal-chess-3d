@@ -11,8 +11,8 @@
   },
   {
     "path": "README.md",
-    "bytes": 10584,
-    "sha256": "a874f14a58ab94b433e03874a76f0c54dadce1856b3f76c39a05c77d47029629"
+    "bytes": 11293,
+    "sha256": "299a2c3850aebff80024de3599334736c818857e44b7297543e0d347a962241e"
   },
   {
     "path": "addons/royal_engine/plugin.cfg",
@@ -461,8 +461,8 @@
   },
   {
     "path": "scripts/main.gd",
-    "bytes": 78489,
-    "sha256": "167f42b01f3d7e0887351c1364d44e555dba8bd8363f12c2cd48dd2a1b84b05c"
+    "bytes": 80180,
+    "sha256": "6cd28ec3bd4a0493d2e2b17a84b05a1ace056bbcd4ba38d71999bd52c088af9c"
   },
   {
     "path": "scripts/main.gd.uid",
@@ -611,8 +611,8 @@
   },
   {
     "path": "tests/test_history_ui.gd",
-    "bytes": 8242,
-    "sha256": "3ce4bf7ab147a9d53811844e70bb2c0fad0dd289d16ed3459aa5322e87910055"
+    "bytes": 8606,
+    "sha256": "cfc4438de9ab7e07a377c11b58e0c87f9fdd1bda111c3b90bd2b56fcddfcd28d"
   },
   {
     "path": "tests/test_history_ui.gd.uid",
@@ -721,8 +721,8 @@
   },
   {
     "path": "tests/web_portrait_qa.py",
-    "bytes": 5390,
-    "sha256": "2aa6fc1ac62961e9b7c6e2aefc992ec42277f07019024b09cc6faddc0e1a89f4"
+    "bytes": 6122,
+    "sha256": "25c64181beb1543929d91001bc17aa5e814396fca07cbd36796ca0249dad5fde"
   },
   {
     "path": "tests/web_qa.py",

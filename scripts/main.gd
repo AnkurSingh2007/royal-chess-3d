@@ -150,7 +150,8 @@ var history_screen:PanelContainer
 var history_rows:VBoxContainer
 var history_status:Label
 var history_scroll:ScrollContainer
-var pgn_dialog:AcceptDialog
+var pgn_dialog:ColorRect
+var pgn_body:PanelContainer
 var pgn_text:TextEdit
 var pgn_status:Label
 var discard_dialog:ConfirmationDialog
@@ -600,11 +601,26 @@ func _build_ui()->void:
 	discard_dialog=ConfirmationDialog.new();discard_dialog.title="Take back this result?";discard_dialog.dialog_autowrap=true
 	discard_dialog.ok_button_text="Take back anyway";discard_dialog.confirmed.connect(_undo_confirmed);ui.add_child(discard_dialog)
 	discard_dialog.add_button("Export PGN",true,"export");discard_dialog.custom_action.connect(func(_action:String):discard_dialog.hide();_show_current_pgn())
-	pgn_dialog=AcceptDialog.new();pgn_dialog.title="Portable Game Notation";pgn_dialog.ok_button_text="Close";ui.add_child(pgn_dialog)
-	var pg:=VBoxContainer.new();pg.custom_minimum_size=Vector2(560,480);pgn_dialog.add_child(pg)
-	pgn_status=_label(pg,"Select the text or tap Copy PGN.",18,Color("#f4e5c8"));pgn_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	pgn_text=TextEdit.new();pgn_text.add_theme_font_size_override("font_size",22);pgn_text.add_theme_stylebox_override("normal",_panel_style(Color("#0b201b"),Color("#b58b4c"),8));pgn_text.add_theme_color_override("font_color",Color("#f4e5c8"));pgn_text.editable=false;pgn_text.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY;pgn_text.size_flags_vertical=Control.SIZE_EXPAND_FILL;pg.add_child(pgn_text)
-	_button(pg,"Copy PGN",_copy_pgn)
+	# A themed, touch-sized export sheet instead of the tiny default Window
+	# dialog. The dim overlay intercepts all touches outside the sheet.
+	pgn_dialog=ColorRect.new();pgn_dialog.color=Color(0.015,0.035,0.025,0.78);pgn_dialog.mouse_filter=Control.MOUSE_FILTER_STOP;ui.add_child(pgn_dialog)
+	pgn_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pgn_body=PanelContainer.new();pgn_body.add_theme_stylebox_override("panel",_panel_style(Color("#10291f"),Color("#c9a66b"),20));pgn_dialog.add_child(pgn_body)
+	var pg:=VBoxContainer.new();pg.add_theme_constant_override("separation",12);pgn_body.add_child(pg)
+	_label(pg,"ROYAL CHESS  ·  EXPORT",18,Color("#c9ab78"))
+	_label(pg,"Portable Game Notation",30)
+	pgn_status=_label(pg,"Select the text or tap Copy PGN.",21,Color("#d8e2cf"));pgn_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	pgn_text=TextEdit.new();pgn_text.add_theme_font_size_override("font_size",25)
+	var editor_style:=_panel_style(Color("#071b15"),Color("#506b55"),10)
+	pgn_text.add_theme_stylebox_override("normal",editor_style);pgn_text.add_theme_stylebox_override("read_only",editor_style)
+	pgn_text.add_theme_color_override("font_color",Color("#f4e5c8"));pgn_text.add_theme_color_override("font_readonly_color",Color("#f4e5c8"))
+	pgn_text.add_theme_color_override("selection_color",Color("#705933"));pgn_text.add_theme_color_override("font_selected_color",Color("#ffffff"))
+	pgn_text.editable=false;pgn_text.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY;pgn_text.size_flags_vertical=Control.SIZE_EXPAND_FILL;pg.add_child(pgn_text)
+	var export_actions:=HBoxContainer.new();export_actions.add_theme_constant_override("separation",12);pg.add_child(export_actions)
+	var copy:=_button(export_actions,"Copy PGN",_copy_pgn);copy.add_theme_stylebox_override("normal",_panel_style(Color("#d9b169"),Color("#f3d594"),10));copy.add_theme_color_override("font_color",Color("#251b0d"))
+	_button(export_actions,"Close",func():pgn_dialog.hide())
+	for button in export_actions.get_children():button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	pgn_dialog.hide()
 	ui.resized.connect(_layout_portrait)
 	_layout_portrait()
 func _safe_insets()->Vector4:
@@ -631,6 +647,10 @@ func _layout_portrait()->void:
 		var w:=minf(672.0,ui.size.x-48-insets.x-insets.z)
 		history_screen.position=Vector2((ui.size.x-insets.x-insets.z-w)*0.5+insets.x,24+insets.y)
 		history_screen.size=Vector2(w,ui.size.y-48-insets.y-insets.w)
+	if is_instance_valid(pgn_body):
+		var w:=minf(648.0,ui.size.x-48-insets.x-insets.z)
+		var h:=minf(840.0,ui.size.y-48-insets.y-insets.w)
+		pgn_body.size=Vector2(w,h);pgn_body.position=Vector2((ui.size.x-insets.x-insets.z-w)*0.5+insets.x,(ui.size.y-insets.y-insets.w-h)*0.5+insets.y)
 	if is_instance_valid(camera):
 		var base_size:=10.1 if camera_index==0 else 9.6
 		camera.size=base_size*maxf(1.0,ui.size.x/720.0)
@@ -737,7 +757,7 @@ func _show_pgn(record:Dictionary)->void:
 	pgn_text.text=pgn
 	if OS.is_debug_build():print("ROYAL PGN preview bytes ",pgn.to_utf8_buffer().size())
 	pgn_status.text="Select text or tap Copy PGN." if pgn!="" else "This record could not be validated for export."
-	pgn_dialog.popup_centered(Vector2i(620,635))
+	pgn_dialog.show();_layout_portrait()
 func _copy_pgn()->void:
 	if pgn_text.text.is_empty():return
 	if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
@@ -1112,7 +1132,10 @@ func _analysis()->void:
 	if not puzzle_mode and not thinking and game_result=="":_search("analysis")
 func _unhandled_key_input(event:InputEvent)->void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:return
-	if new_match_dialog.visible or discard_dialog.visible or pgn_dialog.visible:return
+	if pgn_dialog.visible:
+		if event.keycode==KEY_ESCAPE:pgn_dialog.hide()
+		get_viewport().set_input_as_handled();return
+	if new_match_dialog.visible or discard_dialog.visible:return
 	if at_home and event.keycode!=KEY_ESCAPE:return
 	if history_screen.visible:
 		if event.keycode==KEY_ESCAPE:_close_history()
