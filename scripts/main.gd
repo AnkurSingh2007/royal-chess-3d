@@ -138,6 +138,8 @@ var sm_green:StandardMaterial3D
 var sm_stone:StandardMaterial3D
 var sm_arch:StandardMaterial3D
 var hint_squares:Array[int]=[]
+var hint_guide:RoyalHintGuide
+var hint_move:Dictionary={}
 var suspended:=false
 var sun:DirectionalLight3D
 var world_environment:Environment
@@ -579,6 +581,7 @@ func _refresh_player_cards(final_clocks:bool)->void:
 func _build_ui()->void:
 	var canvas:=CanvasLayer.new();add_child(canvas)
 	ui=Control.new();ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);ui.mouse_filter=Control.MOUSE_FILTER_IGNORE;canvas.add_child(ui)
+	hint_guide=preload("res://scripts/hint_guide.gd").new();ui.add_child(hint_guide);hint_guide.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# Board-first portrait layout: Bronze above, Ivory below. No heuristic
 	# win bar; engine evaluation is available via the explicitly named Analysis.
 	match_header=_ui_panel(Rect2(18,18,684,92),Color("#0c211b"))
@@ -861,7 +864,7 @@ func _refresh_home()->void:
 	if game_result!="":details="%s  •  %s"%[mode,game_result]
 	home.refresh(match_started,game_result!="",details,solved_ids.size(),puzzle_pack.size(),_persistence_warning())
 func _show_home()->void:
-	at_home=true;last_tick_ms=-1
+	_clear_hint();at_home=true;last_tick_ms=-1
 	for panel in hud_panels:panel.hide()
 	_set_settings_visible(false);history_screen.hide();home.show();_refresh();_layout_portrait()
 func _open_match()->void:
@@ -1156,7 +1159,7 @@ func _rebuild_pieces(played:Dictionary={})->void:
 		elif n.get_meta("piece")!=p:
 			var figure:=n.get_node("Figure") as MeshInstance3D
 			figure.mesh=piece_meshes[p];n.set_meta("piece",p);_update_piece_symbol(n,p)
-	_clear_markers();_mark_position_context()
+	_clear_hint();_clear_markers();_mark_position_context()
 func _animate_piece(node:Node3D,sq:int)->void:
 	if reduced_motion or DisplayServer.get_name()=="headless":
 		node.position=_square_world(sq);return
@@ -1182,9 +1185,49 @@ func _mark(sq:int,color:Color,ring:bool=false,scale_:float=1.0)->void:
 	var m:=Figures.mat(color,0.0,0.65);m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	var shape:=TorusMesh.new();shape.inner_radius=0.23 if ring else 0.09;shape.outer_radius=0.36 if ring else 0.19;shape.rings=16;shape.ring_segments=10
 	Figures.mesh(marker_layer,shape,m,_square_world(sq,0.158),Vector3(scale_,0.25,scale_))
+func _clear_hint()->void:
+	hint_squares.clear();hint_move.clear()
+	if status_hint.begins_with("Hint"):status_hint=""
+	if is_instance_valid(hint_guide):hint_guide.clear_guide()
+	if is_instance_valid(history_label):history_label.show()
+	if is_instance_valid(status_label):status_label.add_theme_font_size_override("font_size",23)
+
+func _hint_description()->String:
+	if hint_squares.size()!=2:return ""
+	var fr:int=hint_squares[0];var to:int=hint_squares[1]
+	if selected==fr:return "Hint · Tap "+Chess.name_of(to)+" (2)"
+	var piece:String=SYMBOL_NAMES[absi(game.board[fr])].capitalize()
+	var text:="Hint · "+piece+" "+Chess.name_of(fr)+" to "+Chess.name_of(to)
+	if int(hint_move.get("promotion",0))>0:text+=" · "+SYMBOL_NAMES[int(hint_move["promotion"])].capitalize()
+	return text
+
+func _update_hint_display()->void:
+	if not is_instance_valid(hint_guide):return
+	if hint_squares.size()!=2 or at_home or reviewing or game_result!="":
+		hint_guide.clear_guide();return
+	var fr:int=hint_squares[0];var to:int=hint_squares[1]
+	hint_guide.set_guide(camera.unproject_position(_square_world(fr,0.18)),camera.unproject_position(_square_world(to,0.18)))
+	status_hint=_hint_description()
+	if history_label.visible:history_label.hide()
+	if status_label.get_theme_font_size("font_size")!=29:status_label.add_theme_font_size_override("font_size",29)
+	if status_label.text!=status_hint:status_label.text=status_hint
+
+func _show_hint_move(move:Dictionary)->void:
+	# Only a legal move in the current position may become guidance.
+	var legal:=false
+	for candidate in game.legal_moves():
+		if game.uci(candidate)==game.uci(move):legal=true;break
+	if not legal:return
+	_clear_hint();_selection(-1)
+	hint_move=move.duplicate()
+	hint_squares=[int(move["from"]),int(move["to"])]
+	_update_hint_display()
+	if OS.is_debug_build():print("ROYAL hint shown ",game.uci(hint_move))
+
 func _selection(sq:int)->void:
-	_clear_markers();_mark_position_context();hint_squares.clear()
+	_clear_markers();_mark_position_context()
 	selected=sq;selected_moves=[]
+	_update_hint_display()
 	if sq<0:return
 	for m in game.legal_moves():
 		if m["from"]==sq:selected_moves.append(m)
@@ -1291,6 +1334,7 @@ func _commit(m:Dictionary,clear_redo:bool=true,auto_ai:bool=true,persist:bool=tr
 	if auto_ai:_maybe_ai()
 	return true
 func _set_match_outcome(result:Dictionary)->void:
+	if not result.is_empty():_clear_hint()
 	match_outcome=result.duplicate()
 	game_result=Outcome.label(match_outcome)
 func _post_move()->void:
@@ -1309,11 +1353,12 @@ func _refresh()->void:
 			result_detail.text=game_result;result_takeback.disabled=moves.is_empty() or thinking
 			_refresh_persistence()
 	turn_label.text=("Ivory" if game.side==1 else "Bronze")+(" in check" if game.in_check(game.side) else " to move") if game_result=="" else "Match ended"
-	status_label.text=game_result if game_result!="" else "Active match not saved" if save_error!="" else "Local AI thinking…" if thinking else status_hint if status_hint!="" else game.status()
+	status_label.text=game_result if game_result!="" else "Active match not saved" if save_error!="" else ("Finding a hint…" if search_kind=="hint" else "Analyzing position…" if search_kind=="analysis" else "Local AI thinking…") if thinking else status_hint if status_hint!="" else game.status()
 	mode_button.text="Mode · Vs local AI" if vs_ai else "Mode · Two players"
 	undo_button.disabled=moves.is_empty() or thinking
 	redo_button.disabled=redo_moves.is_empty() or thinking
-	hint_button.disabled=thinking or game_result!=""
+	hint_button.disabled=thinking or game_result!="" or (vs_ai and game.side==-1 and not puzzle_mode)
+	hint_button.text="Hint…" if thinking and search_kind=="hint" else "Hint"
 	analysis_button.disabled=thinking or game_result!="" or puzzle_mode
 	claim_button.disabled=puzzle_mode or game_result!="" or not game.claimable() or thinking
 	if puzzle_mode:
@@ -1327,6 +1372,7 @@ func _refresh()->void:
 	# Compact last move, with full move-by-move SAN in Review.
 	history_label.text="Last · —" if notation.is_empty() else "Last · "+notation[-1]
 	_refresh_player_cards(false)
+	_update_hint_display()
 	debug_label.text=(active_engine+(" · "+engine_error if engine_error!="" else "")+" · offline") if vs_ai else "Pass-and-play · both sides on this device"
 	_layout_portrait()
 func _update_clocks()->void:
@@ -1357,6 +1403,7 @@ func _settle_clock(now_ms:int=Time.get_ticks_msec())->void:
 func _process(delta:float)->void:
 	if not is_instance_valid(clock_white) or is_instance_valid(loading_layer):return
 	_settle_clock()
+	if hint_squares.size()==2:_update_hint_display()
 	if thinking and worker!=null and not worker.is_alive():
 		var result=worker.wait_to_finish();worker=null;thinking=false
 		if not reviewing and not at_home and not suspended and search_revision==revision and game_result=="" and result is Dictionary and result.has("move"):
@@ -1371,10 +1418,7 @@ func _process(delta:float)->void:
 				_selection(-1)
 				for sq in [result["move"]["from"],result["move"]["to"]]:_mark(sq,Color("#eac469"),true)
 				status_hint="Analysis · "+suggested
-			else:
-				_selection(-1);hint_squares=[int(result["move"]["from"]),int(result["move"]["to"])]
-				for s in hint_squares:_mark(s,Color("#eac469"),true)
-				status_hint="Hint · "+game.uci(result["move"])
+			else:_show_hint_move(result["move"])
 		_refresh()
 		if search_revision!=revision:_maybe_ai()
 	if reviewing or at_home or suspended or not match_started or puzzle_mode or game_result!="":return
@@ -1385,6 +1429,7 @@ func _maybe_ai()->void:
 		_search("ai")
 func _search(kind:String)->void:
 	if reviewing or at_home or suspended or thinking:return
+	_clear_hint()
 	var copy=game.duplicate_position()
 	worker=Thread.new();search_revision=revision;search_kind=kind;thinking=true
 	var error:=worker.start(Stockfish.choose.bind(copy,ai_depth,stockfish_path))
@@ -1444,9 +1489,17 @@ func _unhandled_key_input(event:InputEvent)->void:
 		_:return
 	get_viewport().set_input_as_handled()
 func _hint()->void:
-	if puzzle_mode and not puzzle.solved:
-		var st:String=puzzle.expected();_selection(-1);_mark(Chess.parse_square(st.substr(0,2)),Color("#eac469"),true);_mark(Chess.parse_square(st.substr(2,2)),Color("#eac469"),true);puzzle_message="Hint · highlighted solution squares";_refresh();return
-	if not thinking and game_result=="":_search("hint")
+	if at_home or reviewing or suspended or thinking or game_result!="":return
+	if vs_ai and game.side==-1:return
+	if hint_squares.size()==2:
+		_selection(-1);_update_hint_display();return
+	if puzzle_mode:
+		if puzzle.solved:return
+		var expected:String=puzzle.expected()
+		for move in game.legal_moves():
+			if game.uci(move)==expected:_show_hint_move(move);_refresh();return
+		return
+	_search("hint")
 func _undo()->void:
 	if reviewing or at_home or thinking or moves.is_empty():return
 	_settle_clock()
@@ -1666,6 +1719,7 @@ func _start_puzzle(i:int)->void:
 	puzzle_message="Puzzle %d / %d · %s"%[puzzle_cursor+1,puzzle_pack.size(),puzzle.row["theme"]]
 	revision+=1;_rebuild_pieces();_refresh()
 func _submit_puzzle(m:Dictionary)->void:
+	_clear_hint()
 	var result:Dictionary=puzzle.submit(m)
 	if result.get("state") in ["wrong","illegal"]:
 		puzzle_message="Not the solution. Try another move.";_selection(-1);_refresh();return

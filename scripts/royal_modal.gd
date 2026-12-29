@@ -88,12 +88,19 @@ func _layout()->void:
 	if confirmation and extra_actions.get_child_count()>0:preferred_height+=100
 	var height:=minf(preferred_height,safe_height)
 	panel.size=Vector2(width,height)
-	panel.position=Vector2(modal_insets.x+(size.x-modal_insets.x-modal_insets.z-width)*0.5,modal_insets.y+(size.y-modal_insets.y-modal_insets.w-height)*0.5)
+	panel.position=Vector2(modal_insets.x+(size.x-modal_insets.x-modal_insets.z-panel.size.x)*0.5,modal_insets.y+(size.y-modal_insets.y-modal_insets.w-panel.size.y)*0.5)
 
 func popup_centered(_preferred:Vector2i=Vector2i.ZERO)->void:
 	show();_layout()
+	# Wrapped labels can report a transient larger minimum before the container
+	# completes its pass. Reflow and center on the settled dimensions.
+	call_deferred("_settle_layout")
 	if OS.is_debug_build():print("ROYAL modal opened ",title)
 	if is_instance_valid(body_scroll):body_scroll.scroll_vertical=0
+
+func _settle_layout()->void:
+	await get_tree().process_frame
+	if visible:_layout()
 
 func _accept()->void:
 	hide();confirmed.emit();closed.emit()
