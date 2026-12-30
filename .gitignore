@@ -1,8 +1,0 @@
-.godot/
-.runtime/
-native/
-*.keystore
-*.idsig
-docs/scene_geometry.json
-
-__pycache__/
